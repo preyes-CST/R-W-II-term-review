@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE DETECTIVE'S MISSION – CASE FILE Nº 05</title>
+  <!-- Google Fonts: Fredoka & Nunito -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['Fredoka', 'sans-serif'],
+            body: ['Nunito', 'sans-serif'],
+          },
+          colors: {
+            navy: { 950: '#080D1A', 900: '#0F172A', 800: '#1E293B', 700: '#334155' },
+            turq: { 50: '#F0FDFA', 100: '#CCFBF1', 400: '#2DD4BF', 500: '#14B8A6', 600: '#0D9488', 700: '#0F766E' },
+            gold: { 100: '#FEF3C7', 300: '#FCD34D', 400: '#FBBF24', 500: '#F59E0B', 600: '#D97706' },
+            ivory: { 50: '#FAF8F5', 100: '#FFFBEB', 200: '#FEF3C7' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background-color: #FAF8F5;
+      background-image: radial-gradient(#CBD5E1 1px, transparent 1px);
+      background-size: 22px 22px;
+      color: #0F172A;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .btn-detective {
+      transition: all 0.14s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.25);
+    }
+    .btn-detective:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 rgba(15, 23, 42, 0.25);
+    }
+    .btn-detective:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 rgba(15, 23, 42, 0.25);
+    }
+    .btn-detective:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .case-card {
+      background: #FFFFFF;
+      border: 3px solid #E2E8F0;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    .vocab-card-inner {
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+    .vocab-card-inner:hover {
+      transform: translateY(-3px);
+    }
+    @keyframes pulseGold {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+    }
+    .pulse-gold {
+      animation: pulseGold 2.2s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Banner (No alert() or confirm() used anywhere) -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-md transition-all duration-300">
+    <div id="toast-inner" class="bg-navy-900 text-ivory-50 px-5 py-3.5 rounded-2xl shadow-2xl border-2 border-gold-400 flex items-center gap-3 text-sm font-bold">
+      <span id="toast-emoji" class="text-xl">🔎</span>
+      <span id="toast-msg">Clue recorded!</span>
+    </div>
+  </div>
+
+  <!-- TEACHER SETUP & GOOGLE APPS SCRIPT BACKEND MODAL -->
+  <div id="teacher-modal" class="fixed inset-0 bg-navy-950/75 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-4xl w-full border-4 border-gold-500 shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between border-b-4 border-gold-500">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl">🛡️</span>
+          <div>
+            <h3 class="font-display font-bold text-lg sm:text-xl text-gold-400">TEACHER CONTROL PANEL & GOOGLE SHEETS BACKEND</h3>
+            <p class="text-xs text-slate-300 font-semibold">Configure Google Apps Script Web App URL & Copy Server Code</p>
+          </div>
+        </div>
+        <button onclick="closeTeacherModal()" class="btn-detective bg-rose-600 hover:bg-rose-500 text-white font-bold px-3.5 py-1.5 rounded-xl text-xs">
+          ✕ Close
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-6 text-sm">
+        <!-- Step A: Web App URL Configuration -->
+        <div class="bg-ivory-100 border-2 border-gold-400 rounded-2xl p-4 space-y-3">
+          <h4 class="font-display font-bold text-base text-navy-900 flex items-center gap-2">
+            <span>🔗</span> 1. Google Apps Script Web App URL Configuration
+          </h4>
+          <p class="text-xs font-semibold text-slate-700">
+            Paste your deployed Google Apps Script Web App URL below. Once saved, all student submissions from this session will POST directly to your Google Spreadsheet (<strong>STUDENT RESPONSES</strong>, <strong>STUDENT RESULTS</strong>, and <strong>TEACHER REVIEW</strong>).
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="apps-script-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-300 font-bold text-navy-900 text-xs sm:text-sm focus:outline-none focus:border-turq-600" />
+            <button onclick="saveAppsScriptUrl()" class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+              Save Endpoint URL
+            </button>
+            <button onclick="testBackendConnection()" class="btn-detective bg-navy-800 hover:bg-navy-700 text-gold-300 font-display font-bold px-4 py-2.5 rounded-xl text-xs sm:text-sm">
+              Test Ping
+            </button>
+          </div>
+          <div id="endpoint-status-msg" class="text-xs font-bold text-slate-600">
+            Status: <span id="endpoint-badge" class="text-amber-700">Not configured yet (Paste Web App URL above)</span>
+          </div>
+        </div>
+
+        <!-- Step B: Step-by-Step Deployment Instructions -->
+        <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2">
+          <h4 class="font-display font-bold text-base text-navy-900">📋 2. Step-by-Step Google Sheets Deployment Instructions</h4>
+          <ol class="list-decimal list-inside space-y-1 text-xs font-semibold text-slate-700">
+            <li>Create a new Google Sheet at <strong>sheets.new</strong> and name it <em>Detective Mission Case 05 - Grade 5</em>.</li>
+            <li>Open <strong>Extensions &gt; Apps Script</strong> from the top menu.</li>
+            <li>Delete any default code in <code>Code.gs</code> and paste the complete backend script provided below.</li>
+            <li>Click the <strong>Save</strong> icon (💾) and name the project <em>DetectiveMissionBackend</em>.</li>
+            <li>Click <strong>Deploy &gt; New deployment</strong>. Select type: <strong>Web app</strong>.</li>
+            <li>Set <strong>Execute as:</strong> <em>Me (your teacher Google account)</em>.</li>
+            <li>Set <strong>Who has access:</strong> <em>Anyone</em> (so students on Chromebooks can submit without needing spreadsheet edit access).</li>
+            <li>Click <strong>Deploy</strong>, click <strong>Authorize access</strong>, choose your Google account, and allow permissions.</li>
+            <li>Copy the generated <strong>Web app URL</strong> (ending in <code>/exec</code>).</li>
+            <li>Paste that URL into the box above and click <strong>Save Endpoint URL</strong> (or hardcode it in <code>DEFAULT_APPS_SCRIPT_URL</code> in this HTML file before sharing with students).</li>
+            <li>Run a test submission to verify that the three tabs (<strong>STUDENT RESPONSES</strong>, <strong>STUDENT RESULTS</strong>, <strong>TEACHER REVIEW</strong>) populate automatically!</li>
+          </ol>
+        </div>
+
+        <!-- Step C: Complete Copy-Ready Google Apps Script Code -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="font-display font-bold text-base text-navy-900">💻 3. Complete Google Apps Script Backend Code (<code>Code.gs</code>)</h4>
+            <button onclick="copyAppsScriptCode()" class="btn-detective bg-gold-500 hover:bg-gold-400 text-navy-950 font-display font-bold px-4 py-1.5 rounded-xl text-xs">
+              📋 Copy Backend Code
+            </button>
+          </div>
+          <textarea id="apps-script-code-box" readonly rows="12" class="w-full p-3.5 rounded-2xl bg-navy-950 text-emerald-300 font-mono text-xs border-2 border-slate-700 focus:outline-none"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP NAVIGATION & CASE HUD BAR -->
+  <header class="sticky top-0 z-40 bg-navy-900 text-white border-b-4 border-gold-500 shadow-lg">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand & Case Badge -->
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-turq-600 border-2 border-gold-400 flex items-center justify-center text-xl shadow">
+            🔎
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="font-display font-bold text-base sm:text-lg text-gold-400 tracking-wide leading-none">
+                THE DETECTIVE'S MISSION
+              </h1>
+              <span class="bg-turq-700 text-turq-100 text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-turq-400">
+                CASE FILE Nº 05
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-300 font-semibold">The Mystery of the Sky Stones • Grade 5 (A2 Flyers)</p>
+          </div>
+        </div>
+
+        <!-- HUD Counters: Student Info, Timer, Score, Teacher Config -->
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <!-- Active Detective Badge -->
+          <div id="hud-student-pill" class="hidden sm:flex items-center gap-1.5 bg-navy-800 border border-slate-600 px-3 py-1 rounded-full text-xs font-bold text-ivory-100">
+            <span>🕵️</span>
+            <span id="hud-student-label">Unassigned Agent</span>
+          </div>
+
+          <!-- 30-Minute Lesson Timer -->
+          <div class="flex items-center gap-1.5 bg-navy-800 border border-turq-500/60 px-3 py-1 rounded-full text-xs font-extrabold text-turq-400" title="30-Minute Guided Lesson Timer">
+            <span>⏱️</span>
+            <span id="hud-timer">30:00</span>
+            <span class="hidden md:inline text-[10px] text-slate-400" id="hud-stage-time">(Setup)</span>
+          </div>
+
+          <!-- Score Counter out of 10 -->
+          <div class="flex items-center gap-1.5 bg-gold-500/20 border border-gold-400 px-3 py-1 rounded-full text-xs font-extrabold text-gold-300" title="Total Detective Score (Max 10.0 pts)">
+            <span>⭐</span>
+            <span id="hud-score">0.0</span> / 10 pts
+          </div>
+
+          <!-- Discrete Teacher Setup Button -->
+          <button onclick="openTeacherModal()" class="bg-navy-800 hover:bg-navy-700 border border-slate-600 text-slate-300 hover:text-gold-300 px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1" title="Teacher Google Sheets Setup">
+            <span>⚙️</span>
+            <span class="hidden md:inline">Teacher Setup</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stage Progress Stepper Bar (Visible once investigation starts) -->
+      <div id="stage-stepper-bar" class="hidden mt-2.5 pt-2 border-t border-navy-800">
+        <div class="flex items-center justify-between gap-1 sm:gap-2 overflow-x-auto pb-1">
+          <button onclick="tryNavigateStage(1)" id="step-btn-1" class="step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border transition-all bg-turq-600 border-turq-400 text-white">
+            <div class="flex justify-between"><span>1. Warm-up</span><span>3m</span></div>
+            <div class="text-[10px] opacity-85 truncate">Predictions & Vocab</div>
+          </button>
+          <button onclick="tryNavigateStage(2)" id="step-btn-2" class="step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border transition-all bg-navy-800 border-navy-700 text-slate-400">
+            <div class="flex justify-between"><span>2. Clues</span><span>8m</span></div>
+            <div class="text-[10px] opacity-85 truncate">Guided Reading</div>
+          </button>
+          <button onclick="tryNavigateStage(3)" id="step-btn-3" class="step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border transition-all bg-navy-800 border-navy-700 text-slate-400">
+            <div class="flex justify-between"><span>3. Inference</span><span>8m</span></div>
+            <div class="text-[10px] opacity-85 truncate">Solve the Mystery</div>
+          </button>
+          <button onclick="tryNavigateStage(4)" id="step-btn-4" class="step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border transition-all bg-navy-800 border-navy-700 text-slate-400">
+            <div class="flex justify-between"><span>4. Grammar</span><span>7m</span></div>
+            <div class="text-[10px] opacity-85 truncate">Capitals & Punctuation</div>
+          </button>
+          <button onclick="tryNavigateStage(5)" id="step-btn-5" class="step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border transition-all bg-navy-800 border-navy-700 text-slate-400">
+            <div class="flex justify-between"><span>5. Report</span><span>4m</span></div>
+            <div class="text-[10px] opacity-85 truncate">Case Closed!</div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-6">
+
+    <!-- ==================== STAGE 0: STUDENT IDENTIFICATION SCREEN ==================== -->
+    <section id="stage-0" class="max-w-2xl mx-auto">
+      <div class="case-card rounded-3xl overflow-hidden border-4 border-navy-900">
+        <!-- Top Folder Tab Header -->
+        <div class="bg-navy-900 text-white p-6 sm:p-8 text-center border-b-4 border-gold-500 relative">
+          <div class="inline-flex items-center gap-2 bg-gold-500 text-navy-950 font-display font-bold text-xs px-4 py-1 rounded-full mb-3 uppercase tracking-wider">
+            <span>📁</span> Top Secret Case File Nº 05 • 30-Minute Mission
+          </div>
+          <h2 class="text-3xl sm:text-4xl font-display font-bold text-ivory-50 tracking-wide">
+            WELCOME, DETECTIVE!
+          </h2>
+          <p class="text-turq-300 font-bold text-base sm:text-lg mt-1">
+            "Before opening your case file, tell us who you are."
+          </p>
+        </div>
+
+        <!-- Identification Form -->
+        <div class="p-6 sm:p-8 bg-ivory-50 space-y-5">
+          <div class="bg-turq-50 border-2 border-turq-400 rounded-2xl p-4 flex items-center gap-3.5">
+            <span class="text-3xl">💎</span>
+            <p class="text-xs sm:text-sm font-bold text-navy-800">
+              Your mission: Read the clues from <em>The Mystery of the Sky Stones</em>, make logical inferences, fix grammar clues, and submit your official Detective Report!
+            </p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="stu-fullname" class="block text-xs font-extrabold uppercase tracking-wider text-navy-800 mb-1">
+                1. Full Name <span class="text-rose-600">* (Required)</span>
+              </label>
+              <input id="stu-fullname" type="text" placeholder="Write your first and last name..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="stu-grade" class="block text-xs font-extrabold uppercase tracking-wider text-navy-800 mb-1">
+                  2. Grade <span class="text-rose-600">* (Required)</span>
+                </label>
+                <select id="stu-grade" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600">
+                  <option value="">Select your grade...</option>
+                  <option value="Grade 5" selected>Grade 5</option>
+                  <option value="Grade 4">Grade 4</option>
+                  <option value="Grade 6">Grade 6</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="stu-group" class="block text-xs font-extrabold uppercase tracking-wider text-navy-800 mb-1">
+                  3. Group / Class <span class="text-rose-600">* (Required)</span>
+                </label>
+                <input id="stu-group" type="text" placeholder="e.g., 5A, 5B, Group 1..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600" />
+              </div>
+            </div>
+
+            <div>
+              <label for="stu-id" class="block text-xs font-extrabold uppercase tracking-wider text-navy-800 mb-1">
+                4. Student ID <span class="text-slate-400">(Optional)</span>
+              </label>
+              <input id="stu-id" type="text" placeholder="Optional school ID number..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600" />
+            </div>
+          </div>
+
+          <div id="id-error-banner" class="hidden bg-rose-100 border-2 border-rose-400 text-rose-900 px-4 py-3 rounded-xl text-xs font-extrabold">
+            ⚠️ Please complete your Full Name, Grade, and Group before starting the investigation!
+          </div>
+
+          <button onclick="startInvestigation()" class="btn-detective pulse-gold w-full py-4 rounded-2xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-display font-bold text-lg sm:text-xl flex items-center justify-center gap-2 border-2 border-navy-900">
+            <span>🔎</span> START INVESTIGATION
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 1: DETECTIVE WARM-UP (3 MINUTES) ==================== -->
+    <section id="stage-1" class="hidden space-y-6">
+      <!-- Stage Banner -->
+      <div class="bg-navy-900 text-white rounded-3xl p-5 sm:p-6 border-4 border-turq-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-turq-600 text-white font-display font-bold text-xs px-3 py-1 rounded-full uppercase">Stage 1 of 5 • Time Allocation: 3 Minutes</span>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-gold-400 mt-1">🔎 Detective Warm-Up & Predictions</h2>
+          <p class="text-slate-200 text-sm font-semibold">Inspect the book cover, unlock 7 clue words, and make your initial predictions!</p>
+        </div>
+        <div class="bg-navy-800 px-4 py-2.5 rounded-2xl border border-slate-700 text-xs font-bold text-ivory-100 shrink-0">
+          <div>Case ID: <span id="s1-sub-id" class="text-gold-400 font-mono"></span></div>
+          <div>Lexile: <span class="text-turq-300">650L • Realistic Fiction</span></div>
+        </div>
+      </div>
+
+      <!-- Book Cover & Mystery Hook -->
+      <div class="case-card rounded-3xl p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <!-- Custom Illustrated Original Book Cover SVG -->
+        <div class="lg:col-span-4 flex justify-center">
+          <div class="bg-navy-900 p-3 rounded-2xl border-4 border-gold-500 shadow-xl max-w-[260px] w-full">
+            <svg viewBox="0 0 240 310" class="w-full h-auto rounded-xl">
+              <defs>
+                <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#0F172A"/>
+                  <stop offset="100%" stop-color="#0D9488"/>
+                </linearGradient>
+              </defs>
+              <rect width="240" height="310" fill="url(#skyGrad)"/>
+              <!-- Decorative Stars & Desert Horizon -->
+              <circle cx="38" cy="36" r="2.5" fill="#FBBF24"/>
+              <circle cx="202" cy="45" r="3" fill="#FBBF24"/>
+              <circle cx="185" cy="24" r="2" fill="#FFFBEB"/>
+              <path d="M0 245 Q65 220 130 242 T240 235 L240 310 L0 310 Z" fill="#D97706"/>
+              <path d="M0 265 Q95 250 175 268 T240 260 L240 310 L0 310 Z" fill="#92400E"/>
+              <!-- Title Banner -->
+              <rect x="14" y="14" width="212" height="62" rx="10" fill="#FFFBEB" stroke="#F59E0B" stroke-width="3"/>
+              <text x="120" y="36" text-anchor="middle" font-family="Fredoka" font-size="15" font-weight="bold" fill="#0F172A">THE MYSTERY OF THE</text>
+              <text x="120" y="60" text-anchor="middle" font-family="Fredoka" font-size="20" font-weight="bold" fill="#0D9488">SKY STONES</text>
+              <!-- Turquoise Stone Necklace Centerpiece -->
+              <path d="M75 102 Q120 155 165 102" fill="none" stroke="#FBBF24" stroke-width="3.5" stroke-dasharray="4 3"/>
+              <!-- Carved Turquoise Bear/Hippo Pendant -->
+              <ellipse cx="120" cy="145" rx="26" ry="18" fill="#2DD4BF" stroke="#0F172A" stroke-width="3"/>
+              <circle cx="102" cy="133" r="7" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.5"/>
+              <circle cx="136" cy="136" r="6" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.5"/>
+              <circle cx="138" cy="143" r="2.5" fill="#0F172A"/>
+              <path d="M108 148 Q120 154 132 148" fill="none" stroke="#0F766E" stroke-width="2"/>
+              <!-- Molly with Magnifying Glass -->
+              <circle cx="72" cy="205" r="20" fill="#FDBA74" stroke="#0F172A" stroke-width="2.5"/>
+              <path d="M52 200 Q72 176 92 200" fill="#451A03"/>
+              <circle cx="66" cy="204" r="2.5" fill="#0F172A"/>
+              <circle cx="78" cy="204" r="2.5" fill="#0F172A"/>
+              <path d="M67 213 Q72 218 77 213" fill="none" stroke="#0F172A" stroke-width="2"/>
+              <rect x="54" y="226" width="36" height="44" rx="10" fill="#F59E0B" stroke="#0F172A" stroke-width="2.5"/>
+              <!-- Magnifying Glass -->
+              <circle cx="122" cy="188" r="22" fill="rgba(255,255,255,0.28)" stroke="#FBBF24" stroke-width="5"/>
+              <line x1="106" y1="204" x2="90" y2="222" stroke="#78350F" stroke-width="6" stroke-linecap="round"/>
+              <!-- Author & Illustrator Credit -->
+              <rect x="16" y="276" width="208" height="24" rx="6" fill="rgba(15,23,42,0.85)"/>
+              <text x="120" y="292" text-anchor="middle" font-family="Nunito" font-size="10" font-weight="bold" fill="#FEF3C7">By Linda Johns • Illus. Sandra Salsbury</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Mystery Introduction & Vocabulary Cards -->
+        <div class="lg:col-span-8 space-y-5">
+          <div class="bg-ivory-100 border-l-8 border-gold-500 p-4 rounded-2xl">
+            <span class="text-xs font-extrabold uppercase text-gold-600 tracking-wider">📨 Urgent Case Briefing</span>
+            <p class="text-base sm:text-lg font-bold text-navy-900 mt-1">
+              "A mysterious package has arrived at <span class="text-turq-700 underline">GG's Treasures</span>. Inside, there is a necklace and a strange note. Molly needs your help to solve the mystery!"
+            </p>
+          </div>
+
+          <!-- 7 Interactive Vocabulary Clue Cards -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="font-display font-bold text-lg text-navy-900">🗂️ Vocabulary Clues (Click each card to inspect!)</h3>
+              <span id="vocab-progress-pill" class="text-xs font-extrabold bg-turq-100 text-turq-700 px-3 py-1 rounded-full">0 / 7 Inspected</span>
+            </div>
+            <div id="vocab-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prediction Challenge (3 MCQs) -->
+      <div class="case-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-xl text-navy-900">🔮 Detective Prediction Challenge</h3>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">Good detectives make smart predictions before reading the evidence. Answer all 3 questions!</p>
+          </div>
+          <span id="pred-progress-pill" class="bg-gold-100 text-gold-700 font-extrabold text-xs px-3.5 py-1.5 rounded-full">0 / 3 Answered</span>
+        </div>
+
+        <div id="prediction-questions-list" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Stage 1 Navigation Footer -->
+      <div class="flex items-center justify-between pt-2">
+        <span class="text-xs font-bold text-slate-500">Complete all 3 prediction questions to unlock Stage 2.</span>
+        <button id="btn-s1-next" onclick="completeStage1()" disabled class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-7 py-3.5 rounded-2xl text-base flex items-center gap-2">
+          <span>Continue to Stage 2: Follow the Clues</span> <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 2: GUIDED READING – FOLLOW THE CLUES (8 MINUTES) ==================== -->
+    <section id="stage-2" class="hidden space-y-6">
+      <div class="bg-navy-900 text-white rounded-3xl p-5 sm:p-6 border-4 border-turq-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-turq-600 text-white font-display font-bold text-xs px-3 py-1 rounded-full uppercase">Stage 2 of 5 • Time Allocation: 8 Minutes</span>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-gold-400 mt-1">📖 Guided Reading: Follow the Clues</h2>
+          <p class="text-slate-200 text-sm font-semibold">Read each clue card carefully and answer the comprehension question to unlock the next clue! (Worth 2.0 pts)</p>
+        </div>
+        <div class="bg-navy-800 px-4 py-2.5 rounded-2xl border border-slate-700 text-xs font-bold text-ivory-100 shrink-0">
+          Clues Unlocked: <span id="s2-clues-count" class="text-gold-400 font-extrabold">1 / 5</span>
+        </div>
+      </div>
+
+      <!-- 5 Sequential Clue Cards Container -->
+      <div id="guided-reading-container" class="space-y-5">
+        <!-- Rendered sequentially by JS -->
+      </div>
+
+      <!-- Stage 2 Navigation Footer -->
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="tryNavigateStage(1)" class="btn-detective bg-slate-200 hover:bg-slate-300 text-navy-900 font-display font-bold px-5 py-3 rounded-2xl text-sm">
+          ← Back to Stage 1
+        </button>
+        <button id="btn-s2-next" onclick="completeStage2()" disabled class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-7 py-3.5 rounded-2xl text-base flex items-center gap-2">
+          <span>Continue to Stage 3: Inference Challenge</span> <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 3: INFERENCE CHALLENGE (8 MINUTES) ==================== -->
+    <section id="stage-3" class="hidden space-y-6">
+      <div class="bg-navy-900 text-white rounded-3xl p-5 sm:p-6 border-4 border-gold-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-gold-500 text-navy-950 font-display font-bold text-xs px-3 py-1 rounded-full uppercase">Stage 3 of 5 • Time Allocation: 8 Minutes • Core Skill</span>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-gold-400 mt-1">🕵️ Inference Challenge: Solve the Mystery</h2>
+          <p class="text-slate-200 text-sm font-semibold">Combine clues from the text with what you know to uncover hidden meanings! (Worth 6.0 pts total)</p>
+        </div>
+      </div>
+
+      <!-- Visual Strategy Formula Banner -->
+      <div class="case-card rounded-3xl p-6 bg-gradient-to-br from-navy-900 to-navy-800 text-white border-4 border-turq-400 space-y-5">
+        <div class="text-center space-y-2">
+          <span class="bg-turq-500/20 border border-turq-400 text-turq-300 font-extrabold text-xs px-3.5 py-1 rounded-full uppercase">Detective Reading Strategy</span>
+          <h3 class="text-xl sm:text-3xl font-display font-bold text-gold-300">
+            TEXT CLUE 📄 + WHAT I KNOW 🧠 = INFERENCE 💡
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-200 max-w-2xl mx-auto font-semibold">
+            "An inference is a logical conclusion based on clues in the text and what we already know. The answer may not be written directly in the story."
+          </p>
+        </div>
+
+        <!-- 4 Visual Steps -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="bg-white/10 border border-white/20 p-4 rounded-2xl">
+            <div class="text-2xl mb-1">1️⃣ 🔎</div>
+            <div class="font-display font-bold text-gold-300 text-sm">FIND THE CLUE</div>
+            <p class="text-xs text-slate-200 mt-1">What information does the text give me?</p>
+          </div>
+          <div class="bg-white/10 border border-white/20 p-4 rounded-2xl">
+            <div class="text-2xl mb-1">2️⃣ 🧠</div>
+            <div class="font-display font-bold text-turq-300 text-sm">THINK</div>
+            <p class="text-xs text-slate-200 mt-1">What do I already know from real life?</p>
+          </div>
+          <div class="bg-white/10 border border-white/20 p-4 rounded-2xl">
+            <div class="text-2xl mb-1">3️⃣ 🔗</div>
+            <div class="font-display font-bold text-amber-300 text-sm">CONNECT</div>
+            <p class="text-xs text-slate-200 mt-1">How can I combine the clue and my knowledge?</p>
+          </div>
+          <div class="bg-white/10 border border-white/20 p-4 rounded-2xl">
+            <div class="text-2xl mb-1">4️⃣ 💡</div>
+            <div class="font-display font-bold text-emerald-300 text-sm">INFER</div>
+            <p class="text-xs text-slate-200 mt-1">What logical conclusion can I make?</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVITY A: WHAT CAN YOU INFER? (6 MCQs - Worth 4.0 pts) -->
+      <div class="case-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-xl text-navy-900">Activity A – What Can You Infer? (4.0 Points)</h3>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">Read each story clue and choose the best logical inference.</p>
+          </div>
+          <span id="inf-a-progress" class="bg-turq-100 text-turq-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full">0 / 6 Answered</span>
+        </div>
+        <div id="inference-a-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- ACTIVITY B: FIND THE EVIDENCE (3 Paired Evidence Tasks - Worth 2.0 pts) -->
+      <div class="case-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-xl text-navy-900">Activity B – Find the Textual Evidence (2.0 Points)</h3>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">A detective must prove every inference! Select the exact book clue that supports each conclusion.</p>
+          </div>
+          <span id="inf-b-progress" class="bg-gold-100 text-gold-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full">0 / 3 Proven</span>
+        </div>
+        <div id="inference-b-list" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Stage 3 Navigation Footer -->
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="tryNavigateStage(2)" class="btn-detective bg-slate-200 hover:bg-slate-300 text-navy-900 font-display font-bold px-5 py-3 rounded-2xl text-sm">
+          ← Back to Stage 2
+        </button>
+        <button id="btn-s3-next" onclick="completeStage3()" disabled class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-7 py-3.5 rounded-2xl text-base flex items-center gap-2">
+          <span>Continue to Stage 4: Grammar Detective</span> <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 4: GRAMMAR DETECTIVE (7 MINUTES) ==================== -->
+    <section id="stage-4" class="hidden space-y-6">
+      <div class="bg-navy-900 text-white rounded-3xl p-5 sm:p-6 border-4 border-turq-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-turq-600 text-white font-display font-bold text-xs px-3 py-1 rounded-full uppercase">Stage 4 of 5 • Time Allocation: 7 Minutes</span>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-gold-400 mt-1">✏️ CASE FILE: THE MISSING CAPITAL LETTERS AND PUNCTUATION MARKS</h2>
+          <p class="text-slate-200 text-sm font-semibold">Inspect the rules below and repair the damaged detective notes! (Worth 2.0 pts)</p>
+        </div>
+      </div>
+
+      <!-- Visual Tutorial: Capitalization & Punctuation Rules -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- A. Capitalization Rules -->
+        <div class="case-card rounded-3xl p-5 border-t-8 border-turq-600 space-y-3">
+          <h3 class="font-display font-bold text-lg text-navy-900 flex items-center gap-2">
+            <span>🔠</span> A. Capitalization Rules
+          </h3>
+          <ul class="space-y-2 text-xs sm:text-sm font-bold text-slate-700">
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">1. First word of every sentence:</span> <span class="underline">T</span>he note was inside.
+            </li>
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">2. People's names:</span> <span class="underline">M</span>olly, <span class="underline">L</span>onzo, <span class="underline">GG</span>.
+            </li>
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">3. The pronoun "I":</span> Lonzo and <span class="underline">I</span> went to the library.
+            </li>
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">4. Specific places & shops:</span> <span class="underline">GG's T</span>reasures, <span class="underline">T</span>ribal <span class="underline">A</span>rt <span class="underline">M</span>useum.
+            </li>
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">5. Tribes & cultural groups:</span> <span class="underline">Z</span>uni, <span class="underline">N</span>avajo, <span class="underline">H</span>opi.
+            </li>
+            <li class="bg-turq-50 p-2.5 rounded-xl border border-turq-200">
+              <span class="text-turq-700 font-extrabold">6. Book titles:</span> <em><span class="underline">T</span>he <span class="underline">M</span>ystery of the <span class="underline">S</span>ky <span class="underline">S</span>tones</em>.
+            </li>
+          </ul>
+        </div>
+
+        <!-- B. Punctuation Rules -->
+        <div class="case-card rounded-3xl p-5 border-t-8 border-gold-500 space-y-3">
+          <h3 class="font-display font-bold text-lg text-navy-900 flex items-center gap-2">
+            <span>❗</span> B. Punctuation Rules
+          </h3>
+          <ul class="space-y-2.5 text-xs sm:text-sm font-bold text-slate-700">
+            <li class="bg-ivory-100 p-3 rounded-xl border border-gold-300">
+              <span class="text-gold-700 font-extrabold">Full stop ( . )</span> – Ends a statement.<br/>
+              <span class="text-xs text-slate-600">Example: The blue stone is turquoise<strong class="text-rose-600 text-base">.</strong></span>
+            </li>
+            <li class="bg-ivory-100 p-3 rounded-xl border border-gold-300">
+              <span class="text-gold-700 font-extrabold">Question mark ( ? )</span> – Ends a question.<br/>
+              <span class="text-xs text-slate-600">Example: Who sent the mysterious package<strong class="text-rose-600 text-base">?</strong></span>
+            </li>
+            <li class="bg-ivory-100 p-3 rounded-xl border border-gold-300">
+              <span class="text-gold-700 font-extrabold">Comma ( , )</span> – Separates items or introduces direct speech.<br/>
+              <span class="text-xs text-slate-600">Example: Hopi<strong class="text-rose-600 text-base">,</strong> Zuni<strong class="text-rose-600 text-base">,</strong> and Navajo tribes used turquoise.</span>
+            </li>
+            <li class="bg-ivory-100 p-3 rounded-xl border border-gold-300">
+              <span class="text-gold-700 font-extrabold">Apostrophe ( ' )</span> – Shows possession or contractions.<br/>
+              <span class="text-xs text-slate-600">Example: GG<strong class="text-rose-600 text-base">'</strong>s Treasures / Molly<strong class="text-rose-600 text-base">'</strong>s notebook.</span>
+            </li>
+            <li class="bg-ivory-100 p-3 rounded-xl border border-gold-300">
+              <span class="text-gold-700 font-extrabold">Quotation marks ( " " )</span> – Show exact spoken words.<br/>
+              <span class="text-xs text-slate-600">Example: GG said, <strong class="text-rose-600 text-base">"</strong>Look inside the box.<strong class="text-rose-600 text-base">"</strong></span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ACTIVITY A: FIX THE SENTENCE (5 Sentences) -->
+      <div class="case-card rounded-3xl p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-xl text-navy-900">Activity A – Fix the Sentence (5 Clues)</h3>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">Rewrite each sentence with correct capital letters and punctuation marks, then click <strong>Check</strong>.</p>
+          </div>
+          <span id="gram-a-progress" class="bg-turq-100 text-turq-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full">0 / 5 Checked</span>
+        </div>
+
+        <div id="grammar-a-list" class="space-y-4">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- ACTIVITY B: PUNCTUATION DETECTIVE (Paragraph Editor) -->
+      <div class="case-card rounded-3xl p-6 space-y-4 border-4 border-navy-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+          <div>
+            <h3 class="font-display font-bold text-xl text-navy-900">Activity B – Punctuation Detective (Case Note Repair)</h3>
+            <p class="text-xs sm:text-sm font-semibold text-slate-600">This detective note is missing all capital letters and punctuation marks. Rewrite the paragraph correctly!</p>
+          </div>
+          <span id="gram-b-badge" class="bg-amber-100 text-amber-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full">Pending Submission</span>
+        </div>
+
+        <div class="bg-rose-50 border-2 border-rose-300 p-4 rounded-2xl">
+          <span class="text-[11px] font-extrabold uppercase text-rose-700 block mb-1">🚨 Damaged Paragraph (No Capitals or Punctuation):</span>
+          <p class="font-mono text-sm sm:text-base font-bold text-rose-950">
+            "molly and lonzo went to the museum they looked at two rings molly found a clue the stones were turquoise"
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label for="para-editor" class="block text-xs font-extrabold uppercase text-navy-800">
+            ✍️ Write the Corrected Paragraph Below:
+          </label>
+          <textarea id="para-editor" rows="3" placeholder="Type the full paragraph with capital letters, full stops, and punctuation..." class="w-full p-4 rounded-2xl border-2 border-slate-300 font-bold text-navy-900 text-sm sm:text-base focus:outline-none focus:border-turq-600"></textarea>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs font-semibold text-slate-500">Tip: Divide the paragraph into clear sentences with capital letters at the start of each sentence and names!</p>
+          <button id="btn-check-para" onclick="checkParagraphCorrection()" class="btn-detective bg-navy-900 hover:bg-navy-800 text-gold-300 font-display font-bold px-6 py-3 rounded-2xl text-sm">
+            🔍 Submit & Inspect Paragraph
+          </button>
+        </div>
+
+        <!-- Visual Comparison & Highlight Feedback -->
+        <div id="para-feedback-box" class="hidden space-y-3 pt-2">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Stage 4 Navigation Footer -->
+      <div class="flex items-center justify-between pt-2">
+        <button onclick="tryNavigateStage(3)" class="btn-detective bg-slate-200 hover:bg-slate-300 text-navy-900 font-display font-bold px-5 py-3 rounded-2xl text-sm">
+          ← Back to Stage 3
+        </button>
+        <button id="btn-s4-next" onclick="completeStage4()" disabled class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-7 py-3.5 rounded-2xl text-base flex items-center gap-2">
+          <span>Continue to Stage 5: Final Detective Report</span> <span>→</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== STAGE 5: FINAL DETECTIVE REPORT (4 MINUTES) ==================== -->
+    <section id="stage-5" class="hidden space-y-6">
+      <div class="bg-navy-900 text-white rounded-3xl p-5 sm:p-6 border-4 border-gold-500 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-gold-500 text-navy-950 font-display font-bold text-xs px-3 py-1 rounded-full uppercase">Stage 5 of 5 • Time Allocation: 4 Minutes</span>
+          <h2 class="text-2xl sm:text-3xl font-display font-bold text-gold-400 mt-1">🏆 CASE CLOSED! CAN YOU EXPLAIN THE MYSTERY?</h2>
+          <p class="text-slate-200 text-sm font-semibold">Complete your official Detective Report and submit your case file to your teacher!</p>
+        </div>
+      </div>
+
+      <!-- 3 Final Tasks + Final Reflection Form -->
+      <div id="final-tasks-card" class="case-card rounded-3xl p-6 space-y-5">
+        <h3 class="font-display font-bold text-xl text-navy-900 border-b-2 border-slate-100 pb-3">
+          📋 Official Case Conclusion Tasks
+        </h3>
+
+        <!-- Task 1 -->
+        <div class="bg-ivory-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2">
+          <label for="final-q1" class="block font-bold text-navy-900 text-sm sm:text-base">
+            1. Who sent Molly the necklace?
+          </label>
+          <input id="final-q1" type="text" placeholder="Write who sent the mysterious package..." class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600" />
+        </div>
+
+        <!-- Task 2 -->
+        <div class="bg-ivory-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2">
+          <label for="final-q2" class="block font-bold text-navy-900 text-sm sm:text-base">
+            2. What was the most important clue that helped Molly solve the mystery? (Write a short explanation)
+          </label>
+          <textarea id="final-q2" rows="2" placeholder="Explain the clue about the turquoise jewelry, the museum comparison, or the Zuni ring..." class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600"></textarea>
+          <p class="text-[11px] font-semibold text-slate-500">📝 Your exact explanation will be preserved in the Teacher Review sheet.</p>
+        </div>
+
+        <!-- Task 3 -->
+        <div class="bg-ivory-50 p-4 rounded-2xl border-2 border-slate-200 space-y-2">
+          <label for="final-q3" class="block font-bold text-navy-900 text-sm sm:text-base">
+            3. Correct this sentence with proper capital letters and punctuation:
+            <span class="block mt-1 font-mono text-rose-700 bg-rose-50 px-3 py-1 rounded-lg border border-rose-200 text-sm">"gg invited molly to a zuni celebration"</span>
+          </label>
+          <input id="final-q3" type="text" placeholder="Type the corrected sentence here..." class="w-full px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600" />
+        </div>
+
+        <!-- Final Reflection -->
+        <div class="bg-turq-50 p-4 rounded-2xl border-2 border-turq-300 space-y-2">
+          <label for="final-reflection" class="block font-bold text-navy-900 text-sm sm:text-base">
+            💭 Final Detective Reflection: Complete this sentence in your own words:
+          </label>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+            <span class="font-display font-bold text-turq-800 text-sm shrink-0">"Today I learned that making an inference means...</span>
+          </div>
+          <textarea id="final-reflection" rows="2" placeholder="...combining clues from the story with what I already know to figure out hidden answers." class="w-full px-4 py-2.5 rounded-xl border-2 border-turq-300 bg-white font-bold text-navy-900 focus:outline-none focus:border-turq-600"></textarea>
+        </div>
+
+        <div id="final-validation-msg" class="hidden bg-rose-100 border-2 border-rose-400 text-rose-900 px-4 py-3 rounded-xl text-xs font-extrabold">
+          ⚠️ Please answer all 3 questions and complete your Final Reflection before closing the case!
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button onclick="tryNavigateStage(4)" class="btn-detective bg-slate-200 hover:bg-slate-300 text-navy-900 font-display font-bold px-5 py-3 rounded-2xl text-sm">
+            ← Back to Stage 4
+          </button>
+          <button id="btn-generate-report" onclick="finalizeAndShowReport()" class="btn-detective bg-gold-500 hover:bg-gold-400 text-navy-950 font-display font-bold px-7 py-3.5 rounded-2xl text-base border-2 border-navy-900">
+            🔒 Close Case & View Final Score
+          </button>
+        </div>
+      </div>
+
+      <!-- FINAL SCORE SUMMARY & GOOGLE SHEETS SUBMISSION PANEL -->
+      <div id="final-results-panel" class="hidden case-card rounded-3xl p-6 sm:p-8 border-4 border-gold-500 space-y-6">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-navy-900 text-slate-400 text-center py-3.5 px-4 text-xs font-bold border-t-2 border-navy-800 mt-8">
+    🔎 THE DETECTIVE'S MISSION – CASE FILE Nº 05 • Based on <em>The Mystery of the Sky Stones</em> by Linda Johns (Illus. Sandra Salsbury) • Grade 5 A2 Flyers
+  </footer>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    /*************************************************************************
+     * 1. TEACHER CONFIGURATION & COMPLETE GOOGLE APPS SCRIPT BACKEND CODE
+     * Teachers can either paste their Web App URL in the Teacher Setup Modal
+     * OR set DEFAULT_APPS_SCRIPT_URL right here before distributing the file.
+     *************************************************************************/
+    const DEFAULT_APPS_SCRIPT_URL = ""; // <-- Optional: Paste deployed Web App URL here
+
+    const GOOGLE_APPS_SCRIPT_BACKEND_CODE = `/**
+ * GOOGLE APPS SCRIPT BACKEND – THE DETECTIVE'S MISSION (CASE FILE Nº 05)
+ * Creates 3 tabs automatically:
+ *   1. STUDENT RESPONSES
+ *   2. STUDENT RESULTS
+ *   3. TEACHER REVIEW
+ * Handles POST submissions with LockService concurrency protection and duplicate prevention.
+ */
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    // Wait up to 15 seconds for concurrent submissions
+    lock.waitLock(15000);
+
+    if (!e || !e.postData || !e.postData.contents) {
+      return createJsonResponse({ status: "error", message: "No payload received." });
+    }
+
+    var payload = JSON.parse(e.postData.contents);
+
+    // Validate required student metadata
+    if (!payload.submissionId || !payload.fullName || !payload.grade || !payload.group) {
+      return createJsonResponse({ status: "error", message: "Missing required student identification fields." });
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheetResponses = getOrCreateSheet(ss, "STUDENT RESPONSES", [
+      "Submission ID", "Date and time", "Student full name", "Grade", "Group",
+      "Activity stage", "Question number", "Question type", "Student's original answer",
+      "Expected answer", "Result", "Points earned", "Maximum points", "Feedback"
+    ]);
+
+    var sheetResults = getOrCreateSheet(ss, "STUDENT RESULTS", [
+      "Submission ID", "Date and time", "Student name", "Grade", "Group",
+      "Reading comprehension score", "Inference score", "Textual evidence score",
+      "Capitalization and punctuation score", "Total score out of 10",
+      "Completion status", "Teacher feedback"
+    ]);
+
+    var sheetReview = getOrCreateSheet(ss, "TEACHER REVIEW", [
+      "Student name", "Submission ID", "Original answer", "Question or task",
+      "Expected answer or evaluation criteria", "Teacher score", "Teacher comments", "Review status"
+    ]);
+
+    // Prevent accidental duplicate submissions by checking existing Submission IDs in STUDENT RESULTS
+    var existingIds = sheetResults.getRange(2, 1, Math.max(1, sheetResults.getLastRow() - 1), 1).getValues().flat();
+    if (existingIds.indexOf(payload.submissionId) !== -1) {
+      return createJsonResponse({
+        status: "success",
+        duplicate: true,
+        submissionId: payload.submissionId,
+        message: "Submission already recorded."
+      });
+    }
+
+    var timestamp = new Date().toLocaleString();
+
+    // 1. Write all individual item responses to SHEET 1 (STUDENT RESPONSES)
+    if (Array.isArray(payload.responses) && payload.responses.length > 0) {
+      var responseRows = payload.responses.map(function(r) {
+        return [
+          payload.submissionId,
+          timestamp,
+          payload.fullName,
+          payload.grade,
+          payload.group,
+          r.stage || "",
+          r.questionNumber || "",
+          r.questionType || "",
+          r.originalAnswer || "",
+          r.expectedAnswer || "",
+          r.result || "",
+          Number(r.pointsEarned || 0),
+          Number(r.maxPoints || 0),
+          r.feedback || ""
+        ];
+      });
+      sheetResponses.getRange(sheetResponses.getLastRow() + 1, 1, responseRows.length, 14).setValues(responseRows);
+
+      // Apply conditional color formatting for Result column (Col K = 11)
+      var startRow = sheetResponses.getLastRow() - responseRows.length + 1;
+      for (var i = 0; i < responseRows.length; i++) {
+        var resCell = sheetResponses.getRange(startRow + i, 11);
+        var resVal = String(responseRows[i][10]);
+        if (resVal === "Correct") resCell.setBackground("#DCFCE7").setFontColor("#166534");
+        else if (resVal === "Incorrect") resCell.setBackground("#FEE2E2").setFontColor("#991B1B");
+        else resCell.setBackground("#FEF3C7").setFontColor("#92400E");
+      }
+    }
+
+    // 2. Write consolidated summary row to SHEET 2 (STUDENT RESULTS)
+    var scores = payload.scores || {};
+    sheetResults.appendRow([
+      payload.submissionId,
+      timestamp,
+      payload.fullName,
+      payload.grade,
+      payload.group,
+      Number(scores.comprehension || 0),
+      Number(scores.inference || 0),
+      Number(scores.evidence || 0),
+      Number(scores.grammar || 0),
+      Number(scores.total || 0),
+      payload.completionStatus || "Completed",
+      "" // Blank column for Teacher feedback
+    ]);
+
+    // 3. Write open-ended & paragraph responses to SHEET 3 (TEACHER REVIEW)
+    if (Array.isArray(payload.openEndedItems) && payload.openEndedItems.length > 0) {
+      var reviewRows = payload.openEndedItems.map(function(item) {
+        return [
+          payload.fullName,
+          payload.submissionId,
+          item.originalAnswer || "",
+          item.questionOrTask || "",
+          item.expectedCriteria || "",
+          "", // Blank for Teacher score
+          "", // Blank for Teacher comments
+          "Pending Teacher Review"
+        ];
+      });
+      sheetReview.getRange(sheetReview.getLastRow() + 1, 1, reviewRows.length, 8).setValues(reviewRows);
+      var revStart = sheetReview.getLastRow() - reviewRows.length + 1;
+      sheetReview.getRange(revStart, 8, reviewRows.length, 1).setBackground("#FEF3C7").setFontColor("#92400E");
+    }
+
+    return createJsonResponse({
+      status: "success",
+      submissionId: payload.submissionId,
+      message: "Your detective report has been successfully submitted!"
+    });
+
+  } catch (err) {
+    return createJsonResponse({
+      status: "error",
+      message: "Server error: " + err.toString()
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  return createJsonResponse({
+    status: "online",
+    service: "The Detective's Mission - Case File No 05 Backend"
+  });
+}
+
+function getOrCreateSheet(ss, sheetName, headers) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+    sheet.appendRow(headers);
+    var headerRange = sheet.getRange(1, 1, 1, headers.length);
+    headerRange.setBackground("#0F172A").setFontColor("#FBBF24").setFontWeight("bold");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function createJsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    /*************************************************************************
+     * 2. SESSION STATE & LESSON DATA (Strictly aligned to The Mystery of the Sky Stones)
+     *************************************************************************/
+    const Session = {
+      appsScriptUrl: DEFAULT_APPS_SCRIPT_URL,
+      submissionId: '',
+      student: {
+        fullName: '',
+        grade: '',
+        group: '',
+        studentId: ''
+      },
+      currentStage: 0,
+      unlockedStage: 0,
+      secondsRemaining: 30 * 60, // Strictly 30-minute lesson timer
+      timerInterval: null,
+
+      // Stage 1 tracking
+      inspectedVocab: new Set(),
+      predictions: {}, // qIndex -> chosenOptIndex
+
+      // Stage 2 tracking (5 Clues -> 2.0 pts total = 0.4 pts each)
+      unlockedClue: 1,
+      clueAnswers: {}, // clueNum -> { chosen, correct }
+
+      // Stage 3 tracking
+      // Activity A: 6 MCQs -> 4.0 pts total
+      inferenceA: {}, // qIndex -> { chosen, correct }
+      // Activity B: 3 Evidence items -> 2.0 pts total
+      inferenceB: {}, // qIndex -> { chosen, correct }
+
+      // Stage 4 tracking (Grammar -> 2.0 pts total: 5 sentences = 1.0 pt, Paragraph = 1.0 pt)
+      grammarA: {}, // idx -> { original, correct }
+      grammarB: null, // { original, score, feedback }
+
+      // Stage 5 tracking
+      finalReport: {
+        q1: '',
+        q1Correct: false,
+        q2: '',
+        q3: '',
+        q3Correct: false,
+        reflection: '',
+        generated: false,
+        submittedToSheets: false
+      },
+
+      // Complete audit log of every response for Sheet 1 (STUDENT RESPONSES)
+      responseLog: []
+    };
+
+    function showToast(emoji, msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-emoji').textContent = emoji;
+      document.getElementById('toast-msg').textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimeout);
+      window._toastTimeout = setTimeout(() => box.classList.add('hidden'), 3200);
+    }
+
+    function generateSubmissionId() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return `DET-2026-${code}`;
+    }
+
+    /*************************************************************************
+     * 3. TEACHER MODAL HANDLERS
+     *************************************************************************/
+    function openTeacherModal() {
+      document.getElementById('apps-script-code-box').value = GOOGLE_APPS_SCRIPT_BACKEND_CODE;
+      document.getElementById('apps-script-url-input').value = Session.appsScriptUrl;
+      updateEndpointStatus();
+      const modal = document.getElementById('teacher-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTeacherModal() {
+      const modal = document.getElementById('teacher-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveAppsScriptUrl() {
+      const url = document.getElementById('apps-script-url-input').value.trim();
+      if (!url || !url.startsWith('https://script.google.com/')) {
+        showToast('⚠️', 'Please enter a valid Google Apps Script URL starting with https://script.google.com/');
+        return;
+      }
+      Session.appsScriptUrl = url;
+      updateEndpointStatus();
+      showToast('✅', 'Google Apps Script Web App URL saved for this session!');
+    }
+
+    function updateEndpointStatus() {
+      const badge = document.getElementById('endpoint-badge');
+      if (Session.appsScriptUrl) {
+        badge.className = 'text-emerald-700 font-extrabold';
+        badge.textContent = 'Configured & Ready (' + Session.appsScriptUrl.slice(0, 42) + '...)';
+      } else {
+        badge.className = 'text-amber-700 font-extrabold';
+        badge.textContent = 'Not configured yet (Paste Web App URL above)';
+      }
+    }
+
+    async function testBackendConnection() {
+      if (!Session.appsScriptUrl) {
+        showToast('⚠️', 'Save a Web App URL first before testing.');
+        return;
+      }
+      showToast('🔄', 'Testing connection to Google Apps Script...');
+      try {
+        const res = await fetch(Session.appsScriptUrl, { method: 'GET' });
+        const data = await res.json();
+        if (data && data.status === 'online') {
+          showToast('✅', 'Connection successful! Backend is online and ready.');
+        } else {
+          showToast('⚠️', 'Connected, but received an unexpected response.');
+        }
+      } catch (err) {
+        showToast('❌', 'Connection failed. Check deployment permissions ("Who has access: Anyone").');
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const box = document.getElementById('apps-script-code-box');
+      box.select();
+      box.setSelectionRange(0, 99999);
+      document.execCommand('copy');
+      showToast('📋', 'Google Apps Script backend code copied to clipboard!');
+    }
+
+    /*************************************************************************
+     * 4. SCORING & HUD MANAGEMENT (OUT OF 10.0 POINTS)
+     * - Reading Comprehension: 2.0 pts (5 clues * 0.4 pts)
+     * - Making Inferences: 4.0 pts (6 questions * (4/6) pts)
+     * - Identifying Textual Evidence: 2.0 pts (3 items * (2/3) pts)
+     * - Capitalization & Punctuation: 2.0 pts (5 sentences = 1.0 pt + Paragraph = 1.0 pt)
+     *************************************************************************/
+    function calculateScores() {
+      // 1. Reading Comprehension (max 2.0)
+      let compCorrect = Object.values(Session.clueAnswers).filter(a => a.correct).length;
+      let compScore = +(compCorrect * 0.4).toFixed(2);
+
+      // 2. Making Inferences (max 4.0)
+      let infCorrect = Object.values(Session.inferenceA).filter(a => a.correct).length;
+      let infScore = +((infCorrect / 6) * 4.0).toFixed(2);
+
+      // 3. Identifying Textual Evidence (max 2.0)
+      let evCorrect = Object.values(Session.inferenceB).filter(a => a.correct).length;
+      let evScore = +((evCorrect / 3) * 2.0).toFixed(2);
+
+      // 4. Capitalization & Punctuation (max 2.0)
+      let gramACorrect = Object.values(Session.grammarA).filter(a => a.correct).length;
+      let gramAScore = (gramACorrect / 5) * 1.0;
+      let gramBScore = Session.grammarB ? Session.grammarB.score : 0;
+      let gramScore = +(gramAScore + gramBScore).toFixed(2);
+
+      let total = +(compScore + infScore + evScore + gramScore).toFixed(1);
+      if (total > 10) total = 10.0;
+
+      return {
+        comprehension: compScore,
+        inference: infScore,
+        evidence: evScore,
+        grammar: gramScore,
+        total: total
+      };
+    }
+
+    function updateHUD() {
+      const scores = calculateScores();
+      document.getElementById('hud-score').textContent = scores.total.toFixed(1);
+
+      const stageAllocations = {
+        0: '(Setup)',
+        1: '(Stage 1: 3m)',
+        2: '(Stage 2: 8m)',
+        3: '(Stage 3: 8m)',
+        4: '(Stage 4: 7m)',
+        5: '(Stage 5: 4m)'
+      };
+      document.getElementById('hud-stage-time').textContent = stageAllocations[Session.currentStage] || '';
+
+      // Update Stepper Pills
+      for (let s = 1; s <= 5; s++) {
+        const btn = document.getElementById(`step-btn-${s}`);
+        if (!btn) continue;
+        if (s === Session.currentStage) {
+          btn.className = 'step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border-2 bg-turq-600 border-gold-400 text-white shadow';
+        } else if (s <= Session.unlockedStage) {
+          btn.className = 'step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border bg-navy-800 border-turq-500/50 text-turq-300 hover:bg-navy-700';
+        } else {
+          btn.className = 'step-pill flex-1 min-w-[115px] px-2.5 py-1.5 rounded-xl text-left text-[11px] font-bold border bg-navy-800 border-navy-700 text-slate-500 cursor-not-allowed';
+        }
+      }
+    }
+
+    function startLessonTimer() {
+      if (Session.timerInterval) return;
+      Session.timerInterval = setInterval(() => {
+        if (Session.secondsRemaining > 0) {
+          Session.secondsRemaining--;
+          const mins = Math.floor(Session.secondsRemaining / 60);
+          const secs = Session.secondsRemaining % 60;
+          const timerEl = document.getElementById('hud-timer');
+          timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          if (Session.secondsRemaining <= 300) {
+            timerEl.classList.add('text-rose-400');
+          }
+        }
+      }, 1000);
+    }
+
+    function logStudentResponse(entry) {
+      // Replace if question already logged so retries/updates stay clean, while preserving exact original input
+      const idx = Session.responseLog.findIndex(item => item.stage === entry.stage && item.questionNumber === entry.questionNumber);
+      if (idx !== -1) Session.responseLog[idx] = entry;
+      else Session.responseLog.push(entry);
+    }
+
+    /*************************************************************************
+     * 5. STAGE 0: STUDENT IDENTIFICATION & NAVIGATION GUARDRAILS
+     *************************************************************************/
+    function startInvestigation() {
+      const fullName = document.getElementById('stu-fullname').value.trim();
+      const grade = document.getElementById('stu-grade').value.trim();
+      const group = document.getElementById('stu-group').value.trim();
+      const studentId = document.getElementById('stu-id').value.trim();
+
+      const errBanner = document.getElementById('id-error-banner');
+      if (!fullName || !grade || !group) {
+        errBanner.classList.remove('hidden');
+        return;
+      }
+      errBanner.classList.add('hidden');
+
+      Session.student = { fullName, grade, group, studentId };
+      Session.submissionId = generateSubmissionId();
+      Session.unlockedStage = 1;
+
+      // Update HUD
+      const pill = document.getElementById('hud-student-pill');
+      pill.classList.remove('hidden');
+      pill.classList.add('flex');
+      document.getElementById('hud-student-label').textContent = `${fullName} (${grade} - ${group})`;
+      document.getElementById('s1-sub-id').textContent = Session.submissionId;
+      document.getElementById('stage-stepper-bar').classList.remove('hidden');
+
+      startLessonTimer();
+      renderStage1();
+      goToStage(1);
+      showToast('🔎', `Case File Nº 05 opened for Detective ${fullName}!`);
+    }
+
+    function tryNavigateStage(targetStage) {
+      if (targetStage > Session.unlockedStage) {
+        showToast('🔒', 'Complete the current mandatory activities before unlocking the next stage!');
+        return;
+      }
+      goToStage(targetStage);
+    }
+
+    function goToStage(stageNum) {
+      Session.currentStage = stageNum;
+      for (let i = 0; i <= 5; i++) {
+        const el = document.getElementById(`stage-${i}`);
+        if (i === stageNum) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      }
+      updateHUD();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /*************************************************************************
+     * 6. STAGE 1: DETECTIVE WARM-UP (VOCABULARY & PREDICTIONS)
+     *************************************************************************/
+    const VOCAB_ITEMS = [
+      { word: 'Mysterious', icon: '📦', def: 'Strange, secret, or difficult to explain.', ex: 'A mysterious package arrived at GG\'s Treasures.' },
+      { word: 'Necklace', icon: '📿', def: 'A piece of jewelry worn around the neck.', ex: 'Inside the envelope, Molly found a silver necklace.' },
+      { word: 'Clue', icon: '🔎', def: 'A fact or object that helps solve a mystery.', ex: 'Molly wrote every clue in her Detective\'s Notebook.' },
+      { word: 'Evidence', icon: '🧾', def: 'Information or objects that prove something is true.', ex: 'The rings at the museum gave Molly important evidence.' },
+      { word: 'Turquoise', icon: '💎', def: 'A special blue-green stone used in jewelry.', ex: 'Native American tribes call turquoise "sky stones."' },
+      { word: 'Artifact', icon: '🏺', def: 'An object made by people in the past with cultural value.', ex: 'The museum displayed traditional Native American artifacts.' },
+      { word: 'Tribe', icon: '🪶', def: 'A community of Native people sharing culture and traditions.', ex: 'The Hopi, Zuni, and Navajo are Native American tribes.' }
+    ];
+
+    const PREDICTION_QUESTIONS = [
+      {
+        q: '1. What do you think is inside the mysterious package?',
+        opts: ['A. A necklace.', 'B. A toy.', 'C. A book.'],
+        feedback: 'Great detective thinking! As you read Clue 1, you will discover what Molly and GG find inside the envelope.'
+      },
+      {
+        q: '2. Why might the blue stone be important?',
+        opts: ['A. It may have a special history.', 'B. It is a common toy.', 'C. It belongs to Lonzo.'],
+        feedback: 'Nice prediction! Keep reading to find out why this blue stone is special and where it comes from.'
+      },
+      {
+        q: '3. Who might have sent the package?',
+        opts: ['A. Someone who knows Molly.', 'B. A shop assistant.', 'C. A museum visitor.'],
+        feedback: 'Interesting hypothesis! Look for clues about the sender as you investigate the story.'
+      }
+    ];
+
+    function renderStage1() {
+      // Render 7 Vocabulary Clue Cards
+      const vGrid = document.getElementById('vocab-cards-grid');
+      vGrid.innerHTML = VOCAB_ITEMS.map((item, idx) => {
+        const opened = Session.inspectedVocab.has(idx);
+        return `
+          <div onclick="toggleVocabCard(${idx})" class="vocab-card-inner cursor-pointer p-3.5 rounded-2xl border-2 ${opened ? 'bg-turq-50 border-turq-500' : 'bg-white border-slate-200 hover:border-gold-400'}">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">${item.icon}</span>
+                <span class="font-display font-bold text-navy-900 text-sm">${item.word}</span>
+              </div>
+              <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${opened ? 'bg-turq-600 text-white' : 'bg-slate-100 text-slate-600'}">
+                ${opened ? '✓ Clue Unlocked' : 'Tap to Flip'}
+              </span>
+            </div>
+            ${opened ? `
+              <div class="mt-2 pt-2 border-t border-turq-200 text-xs space-y-1">
+                <p class="font-bold text-navy-800">${item.def}</p>
+                <p class="italic text-turq-800">"${item.ex}"</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+      document.getElementById('vocab-progress-pill').textContent = `${Session.inspectedVocab.size} / 7 Inspected`;
+
+      // Render 3 Prediction Questions
+      const pList = document.getElementById('prediction-questions-list');
+      pList.innerHTML = PREDICTION_QUESTIONS.map((item, qIdx) => {
+        const chosen = Session.predictions[qIdx];
+        const answered = chosen !== undefined;
+        return `
+          <div class="p-4 rounded-2xl border-2 ${answered ? 'bg-ivory-100 border-gold-400' : 'bg-slate-50 border-slate-200'} flex flex-col justify-between space-y-3">
+            <div>
+              <p class="font-bold text-navy-900 text-sm mb-2.5">${item.q}</p>
+              <div class="space-y-1.5">
+                ${item.opts.map((opt, oIdx) => {
+                  const isPicked = chosen === oIdx;
+                  return `
+                    <button onclick="answerPrediction(${qIdx}, ${oIdx})" class="w-full text-left px-3 py-2 rounded-xl font-bold text-xs border-2 transition-all ${isPicked ? 'bg-navy-900 border-gold-400 text-gold-300' : 'bg-white border-slate-200 text-navy-800 hover:border-turq-500'}">
+                      ${opt}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            ${answered ? `
+              <div class="bg-turq-100 border border-turq-300 text-turq-900 p-2.5 rounded-xl text-xs font-bold">
+                💡 ${item.feedback}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const predCount = Object.keys(Session.predictions).length;
+      document.getElementById('pred-progress-pill').textContent = `${predCount} / 3 Answered`;
+      document.getElementById('btn-s1-next').disabled = predCount < 3;
+    }
+
+    function toggleVocabCard(idx) {
+      Session.inspectedVocab.add(idx);
+      renderStage1();
+    }
+
+    function answerPrediction(qIdx, oIdx) {
+      Session.predictions[qIdx] = oIdx;
+      const item = PREDICTION_QUESTIONS[qIdx];
+      logStudentResponse({
+        stage: 'Stage 1 - Warm-up Prediction',
+        questionNumber: `P${qIdx + 1}`,
+        questionType: 'Prediction MCQ',
+        originalAnswer: item.opts[oIdx],
+        expectedAnswer: 'Reasonable prediction accepted',
+        result: 'Recorded',
+        pointsEarned: 0,
+        maxPoints: 0,
+        feedback: item.feedback
+      });
+      renderStage1();
+    }
+
+    function completeStage1() {
+      if (Object.keys(Session.predictions).length < 3) return;
+      Session.unlockedStage = Math.max(Session.unlockedStage, 2);
+      renderStage2();
+      goToStage(2);
+    }
+
+    /*************************************************************************
+     * 7. STAGE 2: GUIDED READING – 5 SEQUENTIAL CLUES (2.0 POINTS TOTAL)
+     *************************************************************************/
+    const READING_CLUES = [
+      {
+        num: 1,
+        title: 'CLUE 1 – THE MYSTERIOUS PACKAGE',
+        pages: 'Book pages 3–6',
+        excerpt: '"Molly always carried her Detective\'s Notebook in her pocket. Outside GG\'s Treasures, GG found a mysterious brown envelope with Molly\'s name on it. Inside was a silver necklace with a smooth blue stone and a note that read: Find out what this is."',
+        summary: 'Teacher Summary: Molly loves solving mysteries and always keeps her Detective\'s Notebook ready. One day, GG finds a mysterious package outside her shop, GG\'s Treasures. Inside is a necklace with a blue stone and a strange note, so Molly carefully writes notes describing the necklace.',
+        vocabTags: ['Mysterious', 'Necklace', 'Clue'],
+        question: 'What did Molly find inside the mysterious envelope?',
+        opts: [
+          'A. A silver necklace with a blue stone and a note.',
+          'B. A gold ring and a map of the library.',
+          'C. A storybook about desert animals.'
+        ],
+        ans: 0,
+        feedback: 'Correct! Inside the envelope at GG\'s Treasures, Molly found a silver necklace with a blue stone and a note asking her to find out what it is.',
+        svg: `
+          <svg viewBox="0 0 260 165" class="w-full rounded-2xl border-2 border-slate-200 bg-ivory-100">
+            <rect width="260" height="165" fill="#FFFBEB"/>
+            <!-- GG's Treasures Shop Sign -->
+            <rect x="16" y="12" width="130" height="28" rx="6" fill="#0F172A"/>
+            <text x="81" y="30" text-anchor="middle" font-family="Fredoka" font-size="11" fill="#FBBF24">GG'S TREASURES</text>
+            <!-- Mysterious Envelope -->
+            <rect x="26" y="52" width="95" height="65" rx="6" fill="#D97706" stroke="#78350F" stroke-width="2.5"/>
+            <path d="M26 52 L73 86 L121 52" fill="none" stroke="#FEF3C7" stroke-width="2.5"/>
+            <text x="73" y="106" text-anchor="middle" font-family="Fredoka" font-size="10" fill="#FFFBEB">FOR MOLLY</text>
+            <!-- Detective Notebook & Blue Stone Necklace -->
+            <rect x="148" y="24" width="94" height="122" rx="10" fill="#0D9488" stroke="#0F172A" stroke-width="2.5"/>
+            <rect x="158" y="34" width="74" height="102" rx="6" fill="#FFFFFF"/>
+            <text x="195" y="50" text-anchor="middle" font-family="Fredoka" font-size="9" fill="#0F172A">DETECTIVE NOTES</text>
+            <line x1="165" y1="60" x2="225" y2="60" stroke="#CBD5E1" stroke-width="2"/>
+            <line x1="165" y1="72" x2="220" y2="72" stroke="#CBD5E1" stroke-width="2"/>
+            <ellipse cx="195" cy="105" rx="20" ry="14" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>
+            <text x="195" y="130" text-anchor="middle" font-size="8" font-weight="bold" fill="#0F766E">Blue Stone</text>
+          </svg>
+        `
+      },
+      {
+        num: 2,
+        title: 'CLUE 2 – THE STRANGE SHAPE',
+        pages: 'Book pages 7–8',
+        excerpt: '"Molly held the blue stone up to the light and looked closely at its carved shape. \'It looks like a bear,\' she said, sketching it in her notebook. Then she turned it sideways. \'Wait—maybe it\'s a hippo!\'"',
+        summary: 'Teacher Summary: Molly studies the carved blue stone very carefully. At first, she thinks the shape looks like a bear, and then she thinks it might be a hippo. She draws the shape in her notebook to help her investigate.',
+        vocabTags: ['Clue', 'Evidence'],
+        question: 'What two animals does Molly think the blue stone looks like?',
+        opts: [
+          'A. An eagle and a wolf.',
+          'B. A bear and a hippo.',
+          'C. A turtle and a rabbit.'
+        ],
+        ans: 1,
+        feedback: 'Spot on! Molly first suggests the carved stone looks like a bear, and then she thinks it could be a hippo.',
+        svg: `
+          <svg viewBox="0 0 260 165" class="w-full rounded-2xl border-2 border-slate-200 bg-turq-50">
+            <rect width="260" height="165" fill="#F0FDFA"/>
+            <text x="130" y="24" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#0F172A">WHAT ANIMAL SHAPE IS IT?</text>
+            <!-- Left Thought: Bear -->
+            <rect x="20" y="38" width="98" height="106" rx="14" fill="#FFFFFF" stroke="#0D9488" stroke-width="2.5"/>
+            <circle cx="52" cy="70" r="8" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="86" cy="70" r="8" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>
+            <circle cx="69" cy="86" r="22" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.5"/>
+            <circle cx="62" cy="82" r="2.5" fill="#0F172A"/>
+            <circle cx="76" cy="82" r="2.5" fill="#0F172A"/>
+            <ellipse cx="69" cy="91" rx="6" ry="4" fill="#CCFBF1"/>
+            <text x="69" y="130" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#0F766E">1. A BEAR?</text>
+            <!-- Right Thought: Hippo -->
+            <rect x="142" y="38" width="98" height="106" rx="14" fill="#FFFFFF" stroke="#F59E0B" stroke-width="2.5"/>
+            <ellipse cx="191" cy="86" rx="26" ry="19" fill="#2DD4BF" stroke="#0F172A" stroke-width="2.5"/>
+            <ellipse cx="191" cy="94" rx="18" ry="10" fill="#5EEAD4" stroke="#0F172A" stroke-width="1.5"/>
+            <circle cx="184" cy="93" r="2" fill="#0F172A"/>
+            <circle cx="198" cy="93" r="2" fill="#0F172A"/>
+            <circle cx="182" cy="78" r="2.5" fill="#0F172A"/>
+            <circle cx="200" cy="78" r="2.5" fill="#0F172A"/>
+            <text x="191" y="130" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#B45309">2. A HIPPO?</text>
+          </svg>
+        `
+      },
+      {
+        num: 3,
+        title: 'CLUE 3 – THE LIBRARY INVESTIGATION',
+        pages: 'Book pages 9–12',
+        excerpt: '"Molly and her friend Lonzo went to the library to search for books about blue stones. They read that turquoise stones—sometimes called \'sky stones\'—were treasured by Native American tribes, including the Hopi, Zuni, and Navajo."',
+        summary: 'Teacher Summary: Molly and Lonzo visit the library to research the necklace. They learn that the blue stone is called turquoise (or "sky stones") and that Native American tribes like the Hopi, Zuni, and Navajo used turquoise in their jewelry.',
+        vocabTags: ['Turquoise', 'Tribe'],
+        question: 'What do Molly and Lonzo learn about the blue stone at the library?',
+        opts: [
+          'A. It is turquoise, used by tribes like the Hopi, Zuni, and Navajo.',
+          'B. It is blue glass made in a modern factory.',
+          'C. It is a rare ocean shell found only in Europe.'
+        ],
+        ans: 0,
+        feedback: 'Well done! At the library, Molly and Lonzo learn the stone is turquoise ("sky stones"), used by Native American tribes including the Hopi, Zuni, and Navajo.',
+        svg: `
+          <svg viewBox="0 0 260 165" class="w-full rounded-2xl border-2 border-slate-200 bg-ivory-100">
+            <rect width="260" height="165" fill="#FFFBEB"/>
+            <rect x="20" y="14" width="220" height="24" rx="6" fill="#0F172A"/>
+            <text x="130" y="30" text-anchor="middle" font-family="Fredoka" font-size="11" fill="#2DD4BF">LIBRARY RESEARCH: SKY STONES</text>
+            <!-- Open Reference Book -->
+            <rect x="30" y="48" width="98" height="98" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+            <rect x="128" y="48" width="98" height="98" rx="6" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.5"/>
+            <text x="79" y="70" text-anchor="middle" font-family="Fredoka" font-size="10" fill="#0D9488">TURQUOISE</text>
+            <ellipse cx="79" cy="96" rx="22" ry="15" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>
+            <text x="79" y="128" text-anchor="middle" font-size="9" font-weight="bold" fill="#334155">"Sky Stones"</text>
+            <text x="177" y="70" text-anchor="middle" font-family="Fredoka" font-size="10" fill="#D97706">TRIBES</text>
+            <text x="177" y="90" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">• Hopi</text>
+            <text x="177" y="108" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">• Zuni</text>
+            <text x="177" y="126" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F172A">• Navajo</text>
+          </svg>
+        `
+      },
+      {
+        num: 4,
+        title: 'CLUE 4 – THE MUSEUM DISCOVERY',
+        pages: 'Book pages 17–20',
+        excerpt: '"At the Tribal Art Museum, Molly and Lonzo looked closely at two silver rings in a glass display case. The Navajo ring had one large turquoise stone, while the Zuni ring had rows of small, carefully shaped stones—just like the ring GG had sent!"',
+        summary: 'Teacher Summary: Molly and Lonzo visit the Tribal Art Museum to compare jewelry styles. By noticing the differences between Navajo and Zuni silverwork, Molly realizes that the jewelry belongs to the Zuni style.',
+        vocabTags: ['Evidence', 'Artifact', 'Tribe'],
+        question: 'How does visiting the Tribal Art Museum help Molly solve the mystery?',
+        opts: [
+          'A. Comparing Navajo and Zuni rings helps her recognize the Zuni style.',
+          'B. The museum guard tells her who bought the necklace.',
+          'C. She sells the necklace to the museum director.'
+        ],
+        ans: 0,
+        feedback: 'Excellent detective work! Comparing the Navajo and Zuni rings at the Tribal Art Museum helps Molly identify the Zuni jewelry style.',
+        svg: `
+          <svg viewBox="0 0 260 165" class="w-full rounded-2xl border-2 border-slate-200 bg-slate-100">
+            <rect width="260" height="165" fill="#F1F5F9"/>
+            <rect x="20" y="12" width="220" height="24" rx="6" fill="#0F172A"/>
+            <text x="130" y="28" text-anchor="middle" font-family="Fredoka" font-size="11" fill="#FBBF24">TRIBAL ART MUSEUM DISPLAY</text>
+            <!-- Navajo Ring Box -->
+            <rect x="24" y="46" width="96" height="104" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+            <circle cx="72" cy="88" r="20" fill="none" stroke="#94A3B8" stroke-width="6"/>
+            <ellipse cx="72" cy="70" rx="14" ry="10" fill="#2DD4BF" stroke="#0F172A" stroke-width="2"/>
+            <text x="72" y="126" text-anchor="middle" font-family="Fredoka" font-size="10" fill="#334155">NAVAJO STYLE</text>
+            <text x="72" y="139" text-anchor="middle" font-size="8" font-weight="bold" fill="#64748B">1 Large Stone</text>
+            <!-- Zuni Ring Box (Match!) -->
+            <rect x="140" y="46" width="96" height="104" rx="12" fill="#F0FDFA" stroke="#0D9488" stroke-width="3"/>
+            <circle cx="188" cy="88" r="20" fill="none" stroke="#94A3B8" stroke-width="6"/>
+            <circle cx="176" cy="72" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.5"/>
+            <circle cx="188" cy="68" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.5"/>
+            <circle cx="200" cy="72" r="4.5" fill="#2DD4BF" stroke="#0F172A" stroke-width="1.5"/>
+            <text x="188" y="126" text-anchor="middle" font-family="Fredoka" font-size="10" fill="#0F766E">ZUNI STYLE ✓</text>
+            <text x="188" y="139" text-anchor="middle" font-size="8" font-weight="bold" fill="#0D9488">Small Cluster Stones</text>
+          </svg>
+        `
+      },
+      {
+        num: 5,
+        title: 'CLUE 5 – THE FINAL REVELATION',
+        pages: 'Book pages 21–22',
+        excerpt: '"Molly smiled when she put all the clues together. GG was the mysterious sender! GG wanted Molly to discover her own Zuni heritage—and invited Molly to a special Zuni celebration to learn even more."',
+        summary: 'Teacher Summary: Molly solves the case! She discovers that GG, her grandmother, sent the necklace and clues so Molly would learn about her Zuni family heritage. GG then invites Molly to a Zuni celebration.',
+        vocabTags: ['Tribe', 'Mysterious'],
+        question: 'Why did GG send Molly the mysterious necklace and clues?',
+        opts: [
+          'A. She wanted Molly to discover and celebrate her Zuni heritage.',
+          'B. She wanted Molly to open a new museum.',
+          'C. She forgot where she bought the necklace.'
+        ],
+        ans: 0,
+        feedback: 'Case solved! GG created the mystery so Molly would enjoy investigating and learning about her Zuni family heritage.',
+        svg: `
+          <svg viewBox="0 0 260 165" class="w-full rounded-2xl border-2 border-slate-200 bg-ivory-100">
+            <rect width="260" height="165" fill="#FFFBEB"/>
+            <rect x="24" y="16" width="212" height="132" rx="16" fill="#FFFFFF" stroke="#F59E0B" stroke-width="3"/>
+            <rect x="24" y="16" width="212" height="32" rx="12" fill="#0D9488"/>
+            <text x="130" y="37" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#FFFFFF">🎉 ZUNI CELEBRATION INVITATION</text>
+            <text x="130" y="74" text-anchor="middle" font-size="24">👵 ❤️ 👧</text>
+            <text x="130" y="102" text-anchor="middle" font-family="Fredoka" font-size="12" fill="#0F172A">From: GG (Grandmother)</text>
+            <text x="130" y="122" text-anchor="middle" font-size="10" font-weight="bold" fill="#0F766E">"Let's celebrate our Zuni heritage!"</text>
+          </svg>
+        `
+      }
+    ];
+
+    function renderStage2() {
+      const container = document.getElementById('guided-reading-container');
+      const answeredCount = Object.keys(Session.clueAnswers).length;
+      document.getElementById('s2-clues-count').textContent = `${Session.unlockedClue} / 5`;
+
+      container.innerHTML = READING_CLUES.map(clue => {
+        const isUnlocked = clue.num <= Session.unlockedClue;
+        const ansState = Session.clueAnswers[clue.num];
+        const isAnswered = ansState !== undefined;
+
+        if (!isUnlocked) {
+          return `
+            <div class="p-5 rounded-3xl border-2 border-dashed border-slate-300 bg-slate-100/80 flex items-center justify-between opacity-75">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🔒</span>
+                <div>
+                  <h3 class="font-display font-bold text-slate-600 text-base">${clue.title}</h3>
+                  <p class="text-xs font-bold text-slate-500">Answer Clue ${clue.num - 1} above to unlock this case file card.</p>
+                </div>
+              </div>
+              <span class="text-xs font-extrabold bg-slate-200 text-slate-600 px-3 py-1 rounded-full">${clue.pages}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="case-card rounded-3xl p-5 sm:p-6 border-4 ${isAnswered ? (ansState.correct ? 'border-emerald-400' : 'border-amber-400') : 'border-turq-500'} space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b-2 border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="bg-navy-900 text-gold-400 font-display font-bold text-xs px-3 py-1 rounded-full">${clue.pages}</span>
+                <h3 class="font-display font-bold text-lg sm:text-xl text-navy-900">${clue.title}</h3>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${clue.vocabTags.map(v => `<span class="bg-turq-100 text-turq-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">🔎 ${v}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+              <!-- Original Scene SVG Illustration -->
+              <div class="lg:col-span-4">
+                ${clue.svg}
+              </div>
+
+              <!-- Excerpt, Paraphrase & Comprehension Question -->
+              <div class="lg:col-span-8 space-y-3">
+                <div class="bg-ivory-100 border-l-4 border-gold-500 p-3.5 rounded-xl">
+                  <span class="text-[10px] font-extrabold uppercase text-gold-700 block mb-0.5">📖 Story Excerpt</span>
+                  <p class="text-sm font-bold text-navy-900 italic">${clue.excerpt}</p>
+                </div>
+
+                <p class="text-xs sm:text-sm font-semibold text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  ${clue.summary}
+                </p>
+
+                <!-- Comprehension Question -->
+                <div class="pt-1 space-y-2">
+                  <p class="font-display font-bold text-base text-navy-900">❓ ${clue.question}</p>
+                  <div class="space-y-2">
+                    ${clue.opts.map((opt, oIdx) => {
+                      let cls = 'bg-white border-2 border-slate-200 text-navy-900 hover:border-turq-500';
+                      if (isAnswered) {
+                        if (oIdx === clue.ans) cls = 'bg-emerald-500 border-emerald-600 text-white';
+                        else if (oIdx === ansState.chosen) cls = 'bg-rose-500 border-rose-600 text-white';
+                        else cls = 'bg-white border-slate-200 text-slate-400 opacity-65';
+                      }
+                      return `
+                        <button onclick="answerReadingClue(${clue.num}, ${oIdx})" ${isAnswered ? 'disabled' : ''} class="w-full btn-detective text-left px-4 py-2.5 rounded-xl font-bold text-xs sm:text-sm ${cls}">
+                          ${opt}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                ${isAnswered ? `
+                  <div class="p-3 rounded-xl text-xs font-bold ${ansState.correct ? 'bg-emerald-100 text-emerald-950 border border-emerald-300' : 'bg-rose-100 text-rose-950 border border-rose-300'}">
+                    ${ansState.correct ? '✅ +0.4 pts! ' : '❌ Incorrect (+0 pts). '} ${clue.feedback}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('btn-s2-next').disabled = answeredCount < 5;
+    }
+
+    function answerReadingClue(clueNum, oIdx) {
+      if (Session.clueAnswers[clueNum] !== undefined) return;
+      const clue = READING_CLUES.find(c => c.num === clueNum);
+      const isCorrect = oIdx === clue.ans;
+      Session.clueAnswers[clueNum] = { chosen: oIdx, correct: isCorrect };
+
+      if (clueNum < 5) {
+        Session.unlockedClue = Math.max(Session.unlockedClue, clueNum + 1);
+      }
+
+      logStudentResponse({
+        stage: 'Stage 2 - Guided Reading',
+        questionNumber: `Clue ${clueNum}`,
+        questionType: 'Reading Comprehension MCQ',
+        originalAnswer: clue.opts[oIdx],
+        expectedAnswer: clue.opts[clue.ans],
+        result: isCorrect ? 'Correct' : 'Incorrect',
+        pointsEarned: isCorrect ? 0.4 : 0,
+        maxPoints: 0.4,
+        feedback: clue.feedback
+      });
+
+      updateHUD();
+      renderStage2();
+      if (isCorrect) showToast('🔎', `Clue ${clueNum} solved! (+0.4 pts)`);
+      else showToast('📖', `Clue ${clueNum} recorded. Check the explanation!`);
+    }
+
+    function completeStage2() {
+      if (Object.keys(Session.clueAnswers).length < 5) return;
+      Session.unlockedStage = Math.max(Session.unlockedStage, 3);
+      renderStage3();
+      goToStage(3);
+    }
+
+    /*************************************************************************
+     * 8. STAGE 3: INFERENCE CHALLENGE (ACTIVITY A: 6 MCQs + ACTIVITY B: 3 EVIDENCE)
+     *************************************************************************/
+    const INFERENCE_A_QUESTIONS = [
+      {
+        q: '1. Molly carries a Detective\'s Notebook everywhere. What can you infer about Molly?',
+        opts: ['A. She enjoys solving mysteries.', 'B. She dislikes reading.', 'C. She is afraid of animals.'],
+        ans: 0,
+        exp: 'Clue: She carries a Detective\'s Notebook everywhere + What we know: People carry notebooks for hobbies they love → She enjoys solving mysteries.'
+      },
+      {
+        q: '2. Molly carefully examines the necklace and writes detailed notes. What does this tell us about her?',
+        opts: ['A. She is careless.', 'B. She is curious and observant.', 'C. She wants to sell the necklace.'],
+        ans: 1,
+        exp: 'Looking closely at tiny details and recording notes shows Molly is curious and observant.'
+      },
+      {
+        q: '3. Lonzo thinks the necklace could be valuable, but Molly says they are not going to sell it. What is most important to Molly?',
+        opts: ['A. Making money.', 'B. Winning a competition.', 'C. Solving the mystery.'],
+        ans: 2,
+        exp: 'Refusing to sell a valuable item proves Molly cares about solving the mystery, not making money.'
+      },
+      {
+        q: '4. Why does Molly visit the library?',
+        opts: ['A. She wants to find information about the necklace.', 'B. She wants to borrow a storybook.', 'C. She wants to meet her grandmother.'],
+        ans: 0,
+        exp: 'Molly and Lonzo use library reference books to research the blue stone.'
+      },
+      {
+        q: '5. GG sends Molly a necklace and later a ring with clues about Zuni jewelry. What can you infer about GG?',
+        opts: ['A. She wants Molly to learn about her cultural heritage.', 'B. She wants Molly to sell the jewelry.', 'C. She does not know anything about the necklace.'],
+        ans: 0,
+        exp: 'Sending Zuni pieces as clues shows GG wants Molly to discover her own Zuni heritage.'
+      },
+      {
+        q: '6. At the end of the story, GG invites Molly to a Zuni celebration. Why is this invitation important?',
+        opts: ['A. Molly has solved the mystery and can learn more about her family\'s heritage.', 'B. Molly has decided to become a detective.', 'C. GG wants to buy another necklace.'],
+        ans: 0,
+        exp: 'The celebration connects the mystery Molly solved to her living family traditions.'
+      }
+    ];
+
+    const INFERENCE_B_EVIDENCE = [
+      {
+        inference: 'Inference 1: Molly is careful, observant, and serious about investigating clues.',
+        prompt: 'Which clue from the book BEST proves this inference?',
+        opts: [
+          'A. "Molly always carried her Detective\'s Notebook and sketched the shape of the stone closely."',
+          'B. "GG worked inside her shop called GG\'s Treasures."',
+          'C. "The library had many tall bookshelves."'
+        ],
+        ans: 0,
+        exp: 'Carrying a notebook and sketching details directly proves Molly is careful and observant.'
+      },
+      {
+        inference: 'Inference 2: The blue stone necklace comes from Native American cultural traditions, specifically the Zuni tribe.',
+        prompt: 'Which textual evidence supports this conclusion?',
+        opts: [
+          'A. "Molly first thought the stone looked like a bear or a hippo."',
+          'B. "At the Tribal Art Museum, Molly compared Navajo and Zuni rings and saw the cluster of small stones matched the Zuni style."',
+          'C. "Lonzo wondered if the necklace was worth a lot of money."'
+        ],
+        ans: 1,
+        exp: 'Comparing the museum rings provided the exact visual evidence linking the jewelry to the Zuni tribe.'
+      },
+      {
+        inference: 'Inference 3: GG created the mystery out of love to help Molly connect with her family heritage.',
+        prompt: 'Which clue from the ending proves this inference?',
+        opts: [
+          'A. "GG found the brown envelope outside the shop door."',
+          'B. "GG revealed she sent the clues so Molly would discover her Zuni heritage, and invited her to a Zuni celebration."',
+          'C. "Molly and Lonzo walked home from the museum together."'
+        ],
+        ans: 1,
+        exp: 'GG\'s explanation and invitation to the Zuni celebration confirm her loving intention.'
+      }
+    ];
+
+    function renderStage3() {
+      // Activity A
+      const listA = document.getElementById('inference-a-list');
+      listA.innerHTML = INFERENCE_A_QUESTIONS.map((item, idx) => {
+        const state = Session.inferenceA[idx];
+        const answered = state !== undefined;
+        return `
+          <div class="p-4 rounded-2xl border-2 ${answered ? (state.correct ? 'border-emerald-300 bg-emerald-50/40' : 'border-rose-300 bg-rose-50/40') : 'border-slate-200 bg-slate-50'} flex flex-col justify-between space-y-3">
+            <div>
+              <p class="font-bold text-navy-900 text-sm mb-2.5">${item.q}</p>
+              <div class="space-y-1.5">
+                ${item.opts.map((opt, oIdx) => {
+                  let cls = 'bg-white border-2 border-slate-200 text-navy-800 hover:border-turq-500';
+                  if (answered) {
+                    if (oIdx === item.ans) cls = 'bg-emerald-500 border-emerald-600 text-white';
+                    else if (oIdx === state.chosen) cls = 'bg-rose-500 border-rose-600 text-white';
+                    else cls = 'bg-white border-slate-200 text-slate-400 opacity-65';
+                  }
+                  return `
+                    <button onclick="answerInferenceA(${idx}, ${oIdx})" ${answered ? 'disabled' : ''} class="w-full btn-detective text-left px-3 py-2 rounded-xl font-bold text-xs ${cls}">
+                      ${opt}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            ${answered ? `
+              <div class="p-2.5 rounded-xl text-xs font-bold ${state.correct ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'}">
+                ${state.correct ? '✅ Great inference!' : '❌ Look at the clue:'} ${item.exp}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const countA = Object.keys(Session.inferenceA).length;
+      document.getElementById('inf-a-progress').textContent = `${countA} / 6 Answered`;
+
+      // Activity B
+      const listB = document.getElementById('inference-b-list');
+      listB.innerHTML = INFERENCE_B_EVIDENCE.map((item, idx) => {
+        const state = Session.inferenceB[idx];
+        const answered = state !== undefined;
+        return `
+          <div class="p-4 rounded-2xl border-2 ${answered ? (state.correct ? 'border-emerald-400 bg-emerald-50/40' : 'border-rose-400 bg-rose-50/40') : 'border-gold-300 bg-ivory-50'} space-y-3">
+            <div class="bg-navy-900 text-gold-300 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold">
+              💡 ${item.inference}
+            </div>
+            <p class="font-bold text-navy-900 text-xs sm:text-sm">${item.prompt}</p>
+            <div class="space-y-1.5">
+              ${item.opts.map((opt, oIdx) => {
+                let cls = 'bg-white border-2 border-slate-200 text-navy-800 hover:border-gold-500';
+                if (answered) {
+                  if (oIdx === item.ans) cls = 'bg-emerald-500 border-emerald-600 text-white';
+                  else if (oIdx === state.chosen) cls = 'bg-rose-500 border-rose-600 text-white';
+                  else cls = 'bg-white border-slate-200 text-slate-400 opacity-65';
+                }
+                return `
+                  <button onclick="answerInferenceB(${idx}, ${oIdx})" ${answered ? 'disabled' : ''} class="w-full btn-detective text-left px-3.5 py-2.5 rounded-xl font-bold text-xs ${cls}">
+                    ${opt}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            ${answered ? `
+              <div class="p-2.5 rounded-xl text-xs font-bold ${state.correct ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'}">
+                ${state.correct ? '✅ Evidence Verified!' : '❌ Unsupported without the right text clue.'} ${item.exp}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const countB = Object.keys(Session.inferenceB).length;
+      document.getElementById('inf-b-progress').textContent = `${countB} / 3 Proven`;
+      document.getElementById('btn-s3-next').disabled = (countA < 6 || countB < 3);
+    }
+
+    function answerInferenceA(idx, oIdx) {
+      if (Session.inferenceA[idx] !== undefined) return;
+      const item = INFERENCE_A_QUESTIONS[idx];
+      const isCorrect = oIdx === item.ans;
+      Session.inferenceA[idx] = { chosen: oIdx, correct: isCorrect };
+      const pts = +(4.0 / 6).toFixed(3);
+
+      logStudentResponse({
+        stage: 'Stage 3 - Making Inferences (Activity A)',
+        questionNumber: `Inf-A${idx + 1}`,
+        questionType: 'Inference MCQ',
+        originalAnswer: item.opts[oIdx],
+        expectedAnswer: item.opts[item.ans],
+        result: isCorrect ? 'Correct' : 'Incorrect',
+        pointsEarned: isCorrect ? pts : 0,
+        maxPoints: pts,
+        feedback: item.exp
+      });
+
+      updateHUD();
+      renderStage3();
+      if (isCorrect) showToast('💡', 'Logical inference verified!');
+    }
+
+    function answerInferenceB(idx, oIdx) {
+      if (Session.inferenceB[idx] !== undefined) return;
+      const item = INFERENCE_B_EVIDENCE[idx];
+      const isCorrect = oIdx === item.ans;
+      Session.inferenceB[idx] = { chosen: oIdx, correct: isCorrect };
+      const pts = +(2.0 / 3).toFixed(3);
+
+      logStudentResponse({
+        stage: 'Stage 3 - Textual Evidence (Activity B)',
+        questionNumber: `Ev-B${idx + 1}`,
+        questionType: 'Textual Evidence Selection',
+        originalAnswer: item.opts[oIdx],
+        expectedAnswer: item.opts[item.ans],
+        result: isCorrect ? 'Correct' : 'Incorrect',
+        pointsEarned: isCorrect ? pts : 0,
+        maxPoints: pts,
+        feedback: item.exp
+      });
+
+      updateHUD();
+      renderStage3();
+      if (isCorrect) showToast('🧾', 'Textual evidence matched!');
+    }
+
+    function completeStage3() {
+      if (Object.keys(Session.inferenceA).length < 6 || Object.keys(Session.inferenceB).length < 3) return;
+      Session.unlockedStage = Math.max(Session.unlockedStage, 4);
+      renderStage4();
+      goToStage(4);
+    }
+
+    /*************************************************************************
+     * 9. STAGE 4: GRAMMAR DETECTIVE – CAPITALIZATION & PUNCTUATION (2.0 PTS)
+     *************************************************************************/
+    const GRAMMAR_A_SENTENCES = [
+      {
+        broken: 'molly found a mysterious package.',
+        expected: 'Molly found a mysterious package.',
+        hint: 'Capitalize the first word and person\'s name (Molly).'
+      },
+      {
+        broken: 'where did molly find the necklace',
+        expected: 'Where did Molly find the necklace?',
+        hint: 'Capitalize "Where" and "Molly", and end the question with a question mark (?).'
+      },
+      {
+        broken: 'lonzo and molly went to the library.',
+        expected: 'Lonzo and Molly went to the library.',
+        hint: 'Capitalize both names: Lonzo and Molly.'
+      },
+      {
+        broken: 'gg said "you should visit the museum"',
+        expected: 'GG said, "You should visit the museum."',
+        hint: 'Capitalize "GG" and "You", add a comma after "said", and put a full stop inside the quotation marks.'
+      },
+      {
+        broken: 'i think the stone is turquoise',
+        expected: 'I think the stone is turquoise.',
+        hint: 'Always capitalize the pronoun "I" and end the statement with a full stop (.).'
+      }
+    ];
+
+    function normalizeQuotes(str) {
+      return str.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
+    }
+
+    function renderStage4() {
+      const listA = document.getElementById('grammar-a-list');
+      listA.innerHTML = GRAMMAR_A_SENTENCES.map((item, idx) => {
+        const state = Session.grammarA[idx];
+        const checked = state !== undefined;
+        return `
+          <div class="p-4 rounded-2xl border-2 ${checked ? (state.correct ? 'border-emerald-400 bg-emerald-50/40' : 'border-rose-400 bg-rose-50/40') : 'border-slate-200 bg-slate-50'} space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono text-xs sm:text-sm font-bold text-rose-800 bg-rose-100 px-3 py-1 rounded-lg border border-rose-200">
+                ${idx + 1}. "${item.broken}"
+              </span>
+              <span class="text-[11px] font-bold text-slate-500">💡 ${item.hint}</span>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="gram-a-in-${idx}" type="text" value="${checked ? state.original.replace(/"/g, '&quot;') : ''}" ${checked ? 'disabled' : ''} placeholder="Type the corrected sentence..." class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-300 bg-white font-bold text-navy-900 text-sm focus:outline-none focus:border-turq-600" onkeydown="if(event.key==='Enter') checkGrammarA(${idx})" />
+              <button onclick="checkGrammarA(${idx})" ${checked ? 'disabled' : ''} class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-5 py-2.5 rounded-xl text-xs sm:text-sm">
+                Check
+              </button>
+            </div>
+            ${checked ? `
+              <div class="p-2.5 rounded-xl text-xs font-bold ${state.correct ? 'bg-emerald-100 text-emerald-950' : 'bg-rose-100 text-rose-950'}">
+                ${state.correct
+                  ? `✅ Perfect! Your correction: "${state.original}" (+0.2 pts)`
+                  : `❌ Needs adjustment. Your answer: "${state.original}" | Expected: <strong>"${item.expected}"</strong>`
+                }
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const doneA = Object.keys(Session.grammarA).length;
+      document.getElementById('gram-a-progress').textContent = `${doneA} / 5 Checked`;
+      updateStage4ButtonState();
+    }
+
+    function checkGrammarA(idx) {
+      if (Session.grammarA[idx] !== undefined) return;
+      const inputEl = document.getElementById(`gram-a-in-${idx}`);
+      const raw = inputEl.value.trim();
+      if (!raw) {
+        showToast('✍️', 'Please type your corrected sentence first!');
+        return;
+      }
+      const item = GRAMMAR_A_SENTENCES[idx];
+      const normUser = normalizeQuotes(raw);
+      const normExp = normalizeQuotes(item.expected);
+      // Allow minor variation on Q4 comma/period placement while enforcing capitals & punctuation
+      let isCorrect = normUser === normExp;
+      if (idx === 3 && !isCorrect) {
+        const alt4 = 'GG said "You should visit the museum."';
+        const alt4b = 'GG said, "You should visit the museum".';
+        if (normUser === alt4 || normUser === alt4b) isCorrect = true;
+      }
+
+      Session.grammarA[idx] = { original: raw, correct: isCorrect };
+
+      logStudentResponse({
+        stage: 'Stage 4 - Grammar Sentence Fix (Activity A)',
+        questionNumber: `Gram-A${idx + 1}`,
+        questionType: 'Sentence Correction',
+        originalAnswer: raw, // Preserves exact student original answer
+        expectedAnswer: item.expected,
+        result: isCorrect ? 'Correct' : 'Incorrect',
+        pointsEarned: isCorrect ? 0.2 : 0,
+        maxPoints: 0.2,
+        feedback: item.hint
+      });
+
+      updateHUD();
+      renderStage4();
+      if (isCorrect) showToast('✅', 'Sentence fixed accurately!');
+    }
+
+    function checkParagraphCorrection() {
+      if (Session.grammarB !== null) return;
+      const editor = document.getElementById('para-editor');
+      const raw = editor.value.trim();
+      if (!raw) {
+        showToast('✍️', 'Please write the corrected paragraph before submitting!');
+        return;
+      }
+
+      const norm = normalizeQuotes(raw);
+      const expectedCanonical = 'Molly and Lonzo went to the museum. They looked at two rings. Molly found a clue: the stones were turquoise.';
+
+      // Check key capitalization and punctuation rules with reasonable variation tolerance
+      const hasMolly1 = /^Molly and Lonzo went to the museum\./.test(norm);
+      const hasThey = /They looked at two rings\./.test(norm);
+      const hasMolly2 = /Molly found a clue[:.;\-—]\s*[Tt]he stones were turquoise\.$/.test(norm);
+
+      let score = 0;
+      let highlights = [];
+
+      if (hasMolly1) score += 0.35;
+      else highlights.push('Start with "Molly and Lonzo went to the museum." (Capitalize Molly, Lonzo, and add a full stop after museum).');
+
+      if (hasThey) score += 0.3;
+      else highlights.push('Second sentence: "They looked at two rings." (Capitalize They and add a full stop after rings).');
+
+      if (hasMolly2) score += 0.35;
+      else highlights.push('Ending: "Molly found a clue: the stones were turquoise." (Capitalize Molly, use a colon or full stop after clue, and end with a full stop).');
+
+      score = +Math.min(1.0, score).toFixed(2);
+      const isFull = score >= 0.95;
+      const feedbackText = isFull
+        ? 'Excellent work! All proper nouns, sentence starts, and end punctuation marks are accurate.'
+        : 'Checklist feedback: ' + highlights.join(' ');
+
+      Session.grammarB = {
+        original: raw, // Exact original student answer preserved
+        score: score,
+        feedback: feedbackText
+      };
+
+      // Disable editor after submission
+      editor.disabled = true;
+      document.getElementById('btn-check-para').disabled = true;
+      const badge = document.getElementById('gram-b-badge');
+      badge.className = isFull ? 'bg-emerald-100 text-emerald-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full' : 'bg-amber-100 text-amber-800 font-extrabold text-xs px-3.5 py-1.5 rounded-full';
+      badge.textContent = `Submitted (${score.toFixed(2)} / 1.0 pt)`;
+
+      // Render Visual Highlight Comparison Box
+      const fbBox = document.getElementById('para-feedback-box');
+      fbBox.classList.remove('hidden');
+      fbBox.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-2xl bg-slate-100 border border-slate-300">
+            <span class="text-[10px] font-extrabold uppercase text-slate-500 block mb-1">Your Submitted Paragraph (Preserved):</span>
+            <p class="text-sm font-bold text-navy-900">"${raw}"</p>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-300">
+            <span class="text-[10px] font-extrabold uppercase text-emerald-700 block mb-1">Model Expected Correction:</span>
+            <p class="text-sm font-bold text-emerald-950">"${expectedCanonical}"</p>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl text-xs font-bold ${isFull ? 'bg-emerald-100 text-emerald-950' : 'bg-amber-100 text-amber-950'}">
+          ${isFull ? '✅ ' : '🔎 '} ${feedbackText}
+        </div>
+      `;
+
+      logStudentResponse({
+        stage: 'Stage 4 - Punctuation Detective (Activity B)',
+        questionNumber: 'Gram-B1',
+        questionType: 'Paragraph Correction (Open)',
+        originalAnswer: raw, // Original response preserved for teacher review
+        expectedAnswer: expectedCanonical,
+        result: isFull ? 'Correct' : 'Partial / Needs Review',
+        pointsEarned: score,
+        maxPoints: 1.0,
+        feedback: feedbackText
+      });
+
+      updateHUD();
+      updateStage4ButtonState();
+      showToast('✏️', 'Paragraph evaluated and saved for teacher review!');
+    }
+
+    function updateStage4ButtonState() {
+      const doneA = Object.keys(Session.grammarA).length === 5;
+      const doneB = Session.grammarB !== null;
+      document.getElementById('btn-s4-next').disabled = !(doneA && doneB);
+    }
+
+    function completeStage4() {
+      if (Object.keys(Session.grammarA).length < 5 || Session.grammarB === null) return;
+      Session.unlockedStage = Math.max(Session.unlockedStage, 5);
+      goToStage(5);
+    }
+
+    /*************************************************************************
+     * 10. STAGE 5: FINAL DETECTIVE REPORT & REAL GOOGLE SHEETS SUBMISSION
+     *************************************************************************/
+    function finalizeAndShowReport() {
+      const q1 = document.getElementById('final-q1').value.trim();
+      const q2 = document.getElementById('final-q2').value.trim();
+      const q3 = document.getElementById('final-q3').value.trim();
+      const reflection = document.getElementById('final-reflection').value.trim();
+
+      const valMsg = document.getElementById('final-validation-msg');
+      if (!q1 || !q2 || !q3 || !reflection) {
+        valMsg.classList.remove('hidden');
+        return;
+      }
+      valMsg.classList.add('hidden');
+
+      // Evaluate Q1 (Who sent Molly the necklace? -> GG / grandmother)
+      const q1Norm = q1.toLowerCase();
+      const q1Correct = q1Norm.includes('gg') || q1Norm.includes('grandmother') || q1Norm.includes('grandma');
+
+      // Evaluate Q3 ("GG invited Molly to a Zuni celebration.")
+      const q3Norm = normalizeQuotes(q3);
+      const q3Expected = 'GG invited Molly to a Zuni celebration.';
+      const q3Correct = q3Norm === q3Expected;
+
+      Session.finalReport = {
+        q1,
+        q1Correct,
+        q2, // Open-ended explanation preserved for teacher review
+        q3,
+        q3Correct,
+        reflection, // Exact student reflection preserved for teacher review
+        generated: true,
+        submittedToSheets: Session.finalReport.submittedToSheets
+      };
+
+      // Log Stage 5 items into responseLog
+      logStudentResponse({
+        stage: 'Stage 5 - Final Detective Report',
+        questionNumber: 'Final-Q1',
+        questionType: 'Short Answer (Sender)',
+        originalAnswer: q1,
+        expectedAnswer: 'GG, her grandmother.',
+        result: q1Correct ? 'Correct' : 'Needs Review',
+        pointsEarned: 0,
+        maxPoints: 0,
+        feedback: q1Correct ? 'Correctly identified GG (her grandmother).' : 'Expected mention of GG, Molly\'s grandmother.'
+      });
+
+      logStudentResponse({
+        stage: 'Stage 5 - Final Detective Report',
+        questionNumber: 'Final-Q2',
+        questionType: 'Open-Ended Clue Explanation',
+        originalAnswer: q2,
+        expectedAnswer: 'Reference to turquoise jewelry, museum ring comparison, or Zuni style.',
+        result: 'Pending Teacher Review',
+        pointsEarned: 0,
+        maxPoints: 0,
+        feedback: 'Preserved verbatim for teacher review.'
+      });
+
+      logStudentResponse({
+        stage: 'Stage 5 - Final Detective Report',
+        questionNumber: 'Final-Q3',
+        questionType: 'Final Sentence Correction',
+        originalAnswer: q3,
+        expectedAnswer: q3Expected,
+        result: q3Correct ? 'Correct' : 'Incorrect',
+        pointsEarned: 0,
+        maxPoints: 0,
+        feedback: q3Correct ? 'Accurate capitalization and full stop.' : `Expected: "${q3Expected}"`
+      });
+
+      logStudentResponse({
+        stage: 'Stage 5 - Final Detective Report',
+        questionNumber: 'Final-Reflection',
+        questionType: 'Open-Ended Reflection',
+        originalAnswer: `Today I learned that making an inference means ${reflection}`,
+        expectedAnswer: 'Student reflection on combining text clues + background knowledge.',
+        result: 'Pending Teacher Review',
+        pointsEarned: 0,
+        maxPoints: 0,
+        feedback: 'Preserved verbatim for teacher review.'
+      });
+
+      // Lock inputs
+      ['final-q1', 'final-q2', 'final-q3', 'final-reflection', 'btn-generate-report'].forEach(id => {
+        document.getElementById(id).disabled = true;
+      });
+
+      renderFinalResultsPanel();
+    }
+
+    function renderFinalResultsPanel() {
+      const scores = calculateScores();
+      const panel = document.getElementById('final-results-panel');
+      panel.classList.remove('hidden');
+
+      // Determine skills demonstrated & areas for improvement
+      const skills = [];
+      const improvements = [];
+      if (scores.comprehension >= 1.6) skills.push('📖 Guided Reading Comprehension');
+      else improvements.push('📖 Re-reading story clues carefully for key details');
+
+      if (scores.inference >= 2.6) skills.push('🕵️ Making Logical Inferences');
+      else improvements.push('🕵️ Combining Text Clues + Background Knowledge to infer');
+
+      if (scores.evidence >= 1.3) skills.push('🧾 Identifying Textual Evidence');
+      else improvements.push('🧾 Matching conclusions to exact proof in the text');
+
+      if (scores.grammar >= 1.4 && Session.finalReport.q3Correct) skills.push('✏️ Capitalization & Punctuation Mechanics');
+      else improvements.push('✏️ Capitalizing proper nouns (Molly, Zuni, GG) and ending sentences');
+
+      const totalCorrectCount = Session.responseLog.filter(r => r.result === 'Correct').length;
+
+      panel.innerHTML = `
+        <div class="text-center space-y-2 border-b-2 border-slate-100 pb-5">
+          <span class="inline-block bg-navy-900 text-gold-400 font-display font-bold text-xs px-4 py-1 rounded-full uppercase">
+            Submission ID: ${Session.submissionId}
+          </span>
+          <h3 class="text-2xl sm:text-3xl font-display font-bold text-navy-900">
+            🎖️ Official Detective Report: ${Session.student.fullName}
+          </h3>
+          <p class="text-xs sm:text-sm font-bold text-slate-600">
+            ${Session.student.grade} • Group ${Session.student.group} ${Session.student.studentId ? `• ID: ${Session.student.studentId}` : ''}
+          </p>
+        </div>
+
+        <!-- Total Score Banner out of 10 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center bg-navy-900 text-white p-5 rounded-3xl border-2 border-turq-400">
+          <div class="md:col-span-4 text-center border-b md:border-b-0 md:border-r border-navy-700 pb-4 md:pb-0">
+            <div class="text-xs font-extrabold uppercase text-turq-300">Total Detective Score</div>
+            <div class="text-4xl sm:text-5xl font-display font-bold text-gold-400 my-1">${scores.total.toFixed(1)} <span class="text-xl text-slate-300">/ 10</span></div>
+            <div class="text-xs font-bold text-slate-300">${totalCorrectCount} Auto-Graded Items Correct</div>
+          </div>
+
+          <!-- 4-Criterion Breakdown -->
+          <div class="md:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="bg-navy-800 p-3 rounded-2xl border border-slate-700">
+              <div class="text-[11px] font-bold text-slate-300">Comprehension</div>
+              <div class="text-lg font-display font-bold text-turq-300">${scores.comprehension.toFixed(1)} / 2.0</div>
+            </div>
+            <div class="bg-navy-800 p-3 rounded-2xl border border-slate-700">
+              <div class="text-[11px] font-bold text-slate-300">Inferences</div>
+              <div class="text-lg font-display font-bold text-gold-300">${scores.inference.toFixed(1)} / 4.0</div>
+            </div>
+            <div class="bg-navy-800 p-3 rounded-2xl border border-slate-700">
+              <div class="text-[11px] font-bold text-slate-300">Text Evidence</div>
+              <div class="text-lg font-display font-bold text-emerald-300">${scores.evidence.toFixed(1)} / 2.0</div>
+            </div>
+            <div class="bg-navy-800 p-3 rounded-2xl border border-slate-700">
+              <div class="text-[11px] font-bold text-slate-300">Grammar</div>
+              <div class="text-lg font-display font-bold text-amber-300">${scores.grammar.toFixed(1)} / 2.0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skills Demonstrated & Areas for Improvement -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-emerald-50 border-2 border-emerald-300 p-4 rounded-2xl">
+            <h4 class="font-display font-bold text-base text-emerald-950 mb-1.5">🌟 Skills Successfully Demonstrated</h4>
+            ${skills.length > 0
+              ? `<ul class="list-disc list-inside text-xs sm:text-sm font-bold text-emerald-900 space-y-1">${skills.map(s => `<li>${s}</li>`).join('')}</ul>`
+              : `<p class="text-xs font-bold text-emerald-800">Keep building your detective skills by reviewing the clues!</p>`
+            }
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl">
+            <h4 class="font-display font-bold text-base text-amber-950 mb-1.5">🧭 Areas for Improvement</h4>
+            ${improvements.length > 0
+              ? `<ul class="list-disc list-inside text-xs sm:text-sm font-bold text-amber-900 space-y-1">${improvements.map(i => `<li>${i}</li>`).join('')}</ul>`
+              : `<p class="text-xs font-bold text-amber-800">Outstanding work across every detective skill area!</p>`
+            }
+          </div>
+        </div>
+
+        <!-- Google Sheets Submission Box -->
+        <div class="bg-ivory-100 border-2 border-gold-400 p-5 rounded-2xl space-y-3 text-center">
+          <h4 class="font-display font-bold text-lg text-navy-900">📡 Send Detective Report to Teacher's Google Sheet</h4>
+          <p class="text-xs font-semibold text-slate-600 max-w-xl mx-auto">
+            Click below to transmit all your answers, scores, paragraph edit, and final reflection to your teacher's spreadsheet.
+          </p>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button id="btn-submit-sheets" onclick="submitReportToGoogleSheets()" ${Session.finalReport.submittedToSheets ? 'disabled' : ''} class="btn-detective bg-turq-600 hover:bg-turq-500 text-white font-display font-bold px-7 py-3.5 rounded-2xl text-base flex items-center gap-2">
+              <span>📤</span> ${Session.finalReport.submittedToSheets ? 'Report Submitted ✓' : 'SUBMIT DETECTIVE REPORT'}
+            </button>
+          </div>
+
+          <!-- Strict Server Confirmation / Failure Status Banner -->
+          <div id="sheets-submission-status" class="hidden max-w-lg mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-extrabold"></div>
+        </div>
+      `;
+
+      panel.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitReportToGoogleSheets() {
+      const statusBox = document.getElementById('sheets-submission-status');
+      const submitBtn = document.getElementById('btn-submit-sheets');
+
+      if (Session.finalReport.submittedToSheets) {
+        return;
+      }
+
+      if (!Session.appsScriptUrl) {
+        statusBox.classList.remove('hidden');
+        statusBox.className = 'max-w-lg mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-100 border-2 border-rose-400 text-rose-900';
+        statusBox.innerHTML = `
+          ❌ Your answers have not been submitted yet. Please try again.<br/>
+          <span class="text-[11px] font-bold block mt-1">(Teacher notice: Click ⚙️ Teacher Setup in the top bar to paste your deployed Google Apps Script Web App URL.)</span>
+        `;
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span>⏳</span> Transmitting Case File...';
+
+      const scores = calculateScores();
+      const openEndedItems = [
+        {
+          questionOrTask: 'Stage 4 Activity B – Punctuation Detective Paragraph',
+          originalAnswer: Session.grammarB ? Session.grammarB.original : '',
+          expectedCriteria: 'Molly and Lonzo went to the museum. They looked at two rings. Molly found a clue: the stones were turquoise.'
+        },
+        {
+          questionOrTask: 'Stage 5 Question 1 – Who sent Molly the necklace?',
+          originalAnswer: Session.finalReport.q1,
+          expectedCriteria: 'GG, her grandmother.'
+        },
+        {
+          questionOrTask: 'Stage 5 Question 2 – Most important clue explanation',
+          originalAnswer: Session.finalReport.q2,
+          expectedCriteria: 'Explanation referencing turquoise jewelry, museum ring comparison, or Zuni style.'
+        },
+        {
+          questionOrTask: 'Stage 5 Final Reflection – Today I learned that making an inference means...',
+          originalAnswer: `Today I learned that making an inference means ${Session.finalReport.reflection}`,
+          expectedCriteria: 'Explains combining clues from the text with background knowledge to draw a logical conclusion.'
+        }
+      ];
+
+      const payload = {
+        submissionId: Session.submissionId,
+        fullName: Session.student.fullName,
+        grade: Session.student.grade,
+        group: Session.student.group,
+        studentId: Session.student.studentId,
+        scores: scores,
+        completionStatus: 'Completed',
+        responses: Session.responseLog,
+        openEndedItems: openEndedItems
+      };
+
+      try {
+        // Send POST request to Google Apps Script Web App
+        const response = await fetch(Session.appsScriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // text/plain avoids CORS preflight issues on Apps Script while sending valid JSON
+          body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+          throw new Error('HTTP status ' + response.status);
+        }
+
+        const result = await response.json();
+        if (result && result.status === 'success') {
+          Session.finalReport.submittedToSheets = true;
+          submitBtn.innerHTML = '<span>✅</span> Report Submitted';
+          statusBox.classList.remove('hidden');
+          statusBox.className = 'max-w-lg mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-100 border-2 border-emerald-400 text-emerald-950';
+          statusBox.textContent = 'Your detective report has been successfully submitted!';
+          showToast('🏆', 'Your detective report has been successfully submitted!');
+        } else {
+          throw new Error(result.message || 'Server did not confirm submission.');
+        }
+      } catch (err) {
+        // Preserve all answers in session state and enable Retry
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span>🔄</span> Retry Submission';
+        statusBox.classList.remove('hidden');
+        statusBox.className = 'max-w-lg mx-auto p-3.5 rounded-xl text-xs sm:text-sm font-extrabold bg-rose-100 border-2 border-rose-400 text-rose-900';
+        statusBox.textContent = 'Your answers have not been submitted yet. Please try again.';
+        showToast('⚠️', 'Submission failed. Your answers are safe—click Retry!');
+      }
+    }
+
+    /*************************************************************************
+     * 11. INITIALIZE APPLICATION
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHUD();
+    });
+  </script>
+</body>
+</html>
